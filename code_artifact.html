@@ -1005,6 +1005,13 @@
             refreshAll();
             showToast(`'${district} 대교구 ${name}' 소교구가 등록되었습니다.`);
         }
+
+        function toggleDongSelection(dong, isChecked) {
+            if (isChecked) {
+                selectedDongSet.add(dong);
+            } else {
+                selectedDongSet.delete(dong);
+            }
             updateSelectedDongCount();
         }
 
@@ -1039,105 +1046,26 @@
             document.getElementById('selected-dong-count').textContent = `${selectedDongSet.size}개 선택됨`;
         }
 
-        // 동 이름 정규화 (예: "역삼1동", "역삼2동" -> "역삼")
-        function normalizeDongName(dongName) {
-            return dongName
-                .replace(/제?[0-9\.]+가?동$/, '')
-                .replace(/본동$/, '')
-                .replace(/동$/, '')
-                .trim();
+        function deleteParish(id) {
+            parishes = parishes.filter(p => p.id !== id);
+            manualSelectedIds.delete(id);
+            saveToLocalStorage();
+            refreshAll();
+            showToast("소교구가 목록에서 삭제되었습니다.");
         }
 
-        // 두 교구 간의 지리적 인접성 분석 엔진
-        function evaluateAdjacency(parishA, parishB) {
-            const sameDistrict = parishA.district === parishB.district;
-            
-            // 1. 동일 행정동 포함 여부 확인
-            const exactSameDongs = parishA.dongs.filter(d => parishB.dongs.includes(d));
-            if (exactSameDongs.length > 0) {
-                return {
-                    level: 1,
-                    score: 100,
-                    type: "동일 동 공유",
-                    reason: `${exactSameDongs.join(', ')} 생활권 중첩`,
-                    isAdjacent: true
-                };
-            }
+        function unmergeParish(id) {
+            const target = parishes.find(p => p.id === id);
+            if (!target || !target.isMerged || !target.mergedFrom) return;
 
-            // 2. 정규화된 법정동 기준 동일/직접 인접 여부 확인
-            const normA = parishA.dongs.map(d => ({ raw: d, norm: normalizeDongName(d) }));
-            const normB = parishB.dongs.map(d => ({ raw: d, norm: normalizeDongName(d) }));
+            parishes = parishes.filter(p => p.id !== id);
+            parishes.push(...target.mergedFrom);
+            manualSelectedIds.delete(id);
+            saveToLocalStorage();
+            refreshAll();
+            showToast(`'${target.name}' 통합이 해제되어 기존 소교구로 복원되었습니다.`);
+        }
 
-            // 같은 법정동 내 분동 관계 (예: 역삼1동 <-> 역삼2동)
-            for (const a of normA) {
-                for (const b of normB) {
-                    if (a.norm === b.norm && a.norm !== '') {
-                        return {
-                            level: 1,
-                            score: 98,
-                            type: "인접 분동(직접 인접)",
-                            reason: `${a.raw} ↔ ${b.raw} 동일 생활권`,
-                            isAdjacent: true
-                        };
-                    }
-                }
-            }
-
-            // 인접 그래프(1차 직접 인접) 확인
-            for (const a of normA) {
-                const neighbors = DONG_ADJACENCY_GRAPH[a.norm] || [];
-                for (const b of normB) {
-                    if (neighbors.includes(b.norm)) {
-                        const label = sameDistrict ? "직접 인접 동" : "구 경계 인접 동";
-                        return {
-                            level: 1,
-                            score: sameDistrict ? 92 : 82,
-                            type: label,
-                            reason: `${a.raw} ↔ ${b.raw} 지리적 인접`,
-                            isAdjacent: true
-                        };
-                    }
-                }
-            }
-
-            // 3. 1단계 건너 인접(2차 근접) 확인
-            for (const a of normA) {
-                const neighbors1 = DONG_ADJACENCY_GRAPH[a.norm] || [];
-                for (const mid of neighbors1) {
-                    const neighbors2 = DONG_ADJACENCY_GRAPH[mid] || [];
-                    for (const b of normB) {
-                        if (neighbors2.includes(b.norm)) {
-                            return {
-                                level: 2,
-                                score: sameDistrict ? 72 : 55,
-                                type: "1단계 근접 동",
-                                reason: `${a.raw} - (${mid}동 경유) - ${b.raw}`,
-                                isAdjacent: true
-                            };
-                        }
-                    }
-                }
-            }
-
-            // 4. 같은 대교구(자치구) 내 일반 교구
-            if (sameDistrict) {
-                return {
-                    level: 3,
-                    score: 50,
-                    type: "동일 대교구(구) 내",
-                    reason: `같은 ${parishA.district} 대교구 소속`,
-                    isAdjacent: false
-                };
-            }
-
-            // 5. 타 대교구 비인접
-            return {
-                level: 4,
-                score: 10,
-                type: "비인접(타 구역)",
-                reason: `${parishA.district} ↔ ${parishB.district} 원거리`,
-                isAdjacent: false
-            };
         // 샘플 데이터 로드 (지정된 13개 대교구 및 최대 2,300명대 정착 성도 규모 반영)
         function loadSampleData(silent = false) {
             parishes = [
@@ -1238,65 +1166,6 @@
             }
         }
 
-        // 일괄 입력 처리
-        function openBulkModal() {
-            document.getElementById('bulk-modal').classList.remove('hidden');
-        }
-        function closeBulkModal() {
-            document.getElementById('bulk-modal').classList.add('hidden');
-        }
-        function processBulkInput() {
-            const raw = document.getElementById('bulk-textarea').value.trim();
-            if (!raw) {
-                showToast("입력된 데이터가 없습니다.", "error");
-                return;
-            }
-
-            const lines = raw.split('\n');
-            let addedCount = 0;
-
-            lines.forEach(line => {
-                const cols = line.includes('\t') ? line.split('\t') : line.split(',');
-                if (cols.length < 6) return;
-
-                const district = cols[0].trim();
-                const name = cols[1].trim();
-                const pastor = cols[2].trim();
-                const dongs = cols[3].split('/').map(d => d.trim()).filter(Boolean);
-                const registered = parseInt(cols[4].trim(), 10) || 0;
-                const attendance = parseInt(cols[5].trim(), 10) || 0;
-                const cells = parseInt(cols[6]?.trim(), 10) || 1;
-                const note = cols[7]?.trim() || '';
-
-                if (district && name && dongs.length > 0 && attendance > 0) {
-                    parishes.push({
-                        id: 'b_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-                        district,
-                        name,
-                        pastor,
-                        dongs,
-                        registered: registered || attendance,
-                        attendance,
-                        cells,
-                        note,
-                        isMerged: false,
-                        mergedFrom: []
-                    });
-                    addedCount++;
-                }
-            });
-
-            if (addedCount > 0) {
-                saveToLocalStorage();
-                refreshAll();
-                closeBulkModal();
-                document.getElementById('bulk-textarea').value = '';
-                showToast(`${addedCount}개의 교구 데이터가 일괄 등록되었습니다.`);
-            } else {
-                showToast("유효한 데이터 형식을 찾지 못했습니다. 예시 형식을 확인해주세요.", "error");
-            }
-        }
-
         // 초기화 모달 제어
         function openResetModal() {
             document.getElementById('reset-modal').classList.remove('hidden');
@@ -1315,8 +1184,8 @@
 
         // LocalStorage 저장 및 불러오기
         function saveToLocalStorage() {
-            localStorage.setItem('seoul_parish_simulator_data', JSON.stringify(parishes));
-            localStorage.setItem('seoul_parish_simulator_settings', JSON.stringify(settings));
+            localStorage.setItem('seoul_parish_simulator_data_v2', JSON.stringify(parishes));
+            localStorage.setItem('seoul_parish_simulator_settings_v2', JSON.stringify(settings));
         }
 
         function loadFromLocalStorage() {
@@ -1333,15 +1202,6 @@
                     document.getElementById('setting-allow-triple').checked = settings.allowTriple;
                     updateSettingsLabels();
                 }
-            } catch (e) {
-                console.error("로컬 스토리지 로드 오류:", e);
-            }
-        }
-
-        function saveToLocalStorage() {
-            localStorage.setItem('seoul_parish_simulator_data_v2', JSON.stringify(parishes));
-            localStorage.setItem('seoul_parish_simulator_settings_v2', JSON.stringify(settings));
-        }
             } catch (e) {
                 console.error("로컬 스토리지 로드 오류:", e);
             }
@@ -2051,20 +1911,6 @@
                                 font: { size: 11 },
                                 callback: function(val) { return val.toLocaleString() + '명'; }
                             }
-                        },
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    return `${context.dataset.label}: ${context.parsed.y}명`;
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            grid: { color: '#f1f5f9' },
-                            ticks: { font: { size: 11 } }
                         },
                         x: {
                             grid: { display: false },
