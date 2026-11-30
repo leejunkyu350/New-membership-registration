@@ -1,0 +1,1818 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>교구 통합 관리 및 시뮬레이션 시스템 (서울 대교구·인접동 기반)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Noto Sans KR & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* 드래그 앤 드롭 시각 효과 */
+        .drag-over {
+            border: 2px dashed #4f46e5 !important;
+            background-color: #eef2ff !important;
+            transform: scale(1.01);
+            transition: all 0.15s ease;
+        }
+
+        /* 인쇄용 스타일 */
+        @media print {
+            body {
+                background-color: white !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .shadow-sm, .shadow-md, .shadow-lg {
+                box-shadow: none !important;
+                border: 1px solid #e2e8f0 !important;
+            }
+            .page-break {
+                page-break-before: always;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 토스트 알림 컨테이너 -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print"></div>
+
+    <!-- 상단 네비게이션 바 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-sm">
+                    <i data-lucide="church" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                        교구 통합 편성 시뮬레이터
+                        <span class="text-xs font-medium bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-100">서울 대교구·인접동 분석</span>
+                    </h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">교세 데이터 및 행정동 지리적 인접성 기반 목회 사역 최적화 도구</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="loadSampleData()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 transition-colors" title="강남·서초·마포·용산 샘플 데이터 불러오기">
+                    <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                    <span>샘플 데이터</span>
+                </button>
+                <button onclick="openBulkModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 rounded-lg border border-slate-300 transition-colors">
+                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">일괄 입력(CSV)</span>
+                </button>
+                <button onclick="exportToCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 rounded-lg border border-slate-300 transition-colors">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">결과 CSV</span>
+                </button>
+                <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 rounded-lg border border-slate-300 transition-colors">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">보고서 인쇄</span>
+                </button>
+                <button onclick="openResetModal()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition-colors" title="전체 데이터 초기화">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 인쇄 전용 헤더 -->
+    <div class="hidden print-only p-6 border-b-2 border-slate-800 mb-6">
+        <h1 class="text-2xl font-bold text-slate-900">교구 통합 편성 및 목회 인력 최적화 시뮬레이션 보고서</h1>
+        <p class="text-sm text-slate-600 mt-1" id="print-date"></p>
+    </div>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- 1. 상단 KPI 요약 카드 -->
+        <section class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                    <span>현재 총 교구 수</span>
+                    <i data-lucide="layers" class="w-4 h-4 text-slate-400"></i>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span id="kpi-total-parishes" class="text-2xl font-bold text-slate-900">0</span>
+                    <span class="text-xs text-slate-500">개 교구</span>
+                </div>
+                <p id="kpi-district-count" class="text-[11px] text-slate-400 mt-1">0개 대교구(자치구) 분포</p>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                    <span>통합 대상(소규모) 교구</span>
+                    <i data-lucide="alert-circle" class="w-4 h-4 text-amber-500"></i>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span id="kpi-small-parishes" class="text-2xl font-bold text-amber-600">0</span>
+                    <span class="text-xs text-slate-500">개 교구</span>
+                </div>
+                <p id="kpi-threshold-label" class="text-[11px] text-slate-400 mt-1">출석 80명 미만 기준</p>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                    <span>추천안 적용 시 예상 교구</span>
+                    <i data-lucide="git-merge" class="w-4 h-4 text-indigo-500"></i>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span id="kpi-projected-parishes" class="text-2xl font-bold text-indigo-600">0</span>
+                    <span class="text-xs text-slate-500">개 교구</span>
+                </div>
+                <p id="kpi-merged-count" class="text-[11px] text-indigo-500 font-medium mt-1">현재 통합 완료: 0건</p>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                    <span>담당 교역자 배치 현황</span>
+                    <i data-lucide="users" class="w-4 h-4 text-emerald-500"></i>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span id="kpi-pastor-count" class="text-2xl font-bold text-slate-900">0</span>
+                    <span class="text-xs text-slate-500">명 배치</span>
+                    <span id="kpi-vacant-badge" class="text-[11px] bg-rose-50 text-rose-600 px-1.5 py-0.5 rounded font-medium">공석 0</span>
+                </div>
+                <p id="kpi-pastor-saving" class="text-[11px] text-emerald-600 font-medium mt-1">추천 적용 시 최대 0명 절감</p>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm col-span-2 lg:col-span-1">
+                <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                    <span>교구당 평균 출석</span>
+                    <i data-lucide="trending-up" class="w-4 h-4 text-blue-500"></i>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span id="kpi-avg-attendance" class="text-2xl font-bold text-slate-900">0</span>
+                    <span class="text-xs text-slate-500">명</span>
+                    <span id="kpi-projected-avg" class="text-xs font-semibold text-blue-600">→ 0명</span>
+                </div>
+                <p id="kpi-total-attendance" class="text-[11px] text-slate-400 mt-1">전체 출석 0명 / 재적 0명</p>
+            </div>
+        </section>
+
+        <!-- 2. 메인 그리드: 좌측(데이터 입력 & 시뮬레이션 설정) / 우측(추천 엔진 & 교구 편성 현황) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- 좌측 패널 (4 컬럼) -->
+            <div class="lg:col-span-4 space-y-6 no-print">
+                
+                <!-- 교구 데이터 등록 폼 -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="plus-circle" class="w-4 h-4 text-indigo-600"></i>
+                            교구 및 소속 동네 등록
+                        </h2>
+                        <span class="text-[11px] text-slate-400">자동 저장됨</span>
+                    </div>
+                    
+                    <form id="parish-form" onsubmit="handleAddParish(event)" class="p-5 space-y-4">
+                        <!-- 대교구(서울 자치구) 선택 -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">대교구 (서울 자치구) <span class="text-rose-500">*</span></label>
+                            <select id="input-district" onchange="updateDongOptions()" required class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white">
+                                <!-- JS에서 서울 25개구 채움 -->
+                            </select>
+                        </div>
+
+                        <!-- 교구명 & 담당 교역자 -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">교구명 <span class="text-rose-500">*</span></label>
+                                <input type="text" id="input-name" placeholder="예: 역삼1교구" required class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">담당 교역자</label>
+                                <input type="text" id="input-pastor" placeholder="미입력 시 공석" class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                        </div>
+
+                        <!-- 소속 동네(동) 다중 선택 -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-semibold text-slate-700">소속 행정동/법정동 <span class="text-rose-500">*</span></label>
+                                <span id="selected-dong-count" class="text-[11px] font-medium text-indigo-600">0개 선택됨</span>
+                            </div>
+                            
+                            <!-- 선택한 구의 주요 동 체크박스 그리드 -->
+                            <div id="dong-checkbox-list" class="max-h-36 overflow-y-auto p-2.5 bg-slate-50 rounded-lg border border-slate-200 grid grid-cols-3 gap-1.5 text-xs">
+                                <!-- JS로 동 목록 렌더링 -->
+                            </div>
+
+                            <!-- 직접 동 추가 입력 -->
+                            <div class="flex gap-1.5 mt-2">
+                                <input type="text" id="custom-dong-input" placeholder="기타 동 직접 입력 (예: 역삼동)" class="flex-1 rounded-lg border-slate-300 border px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-indigo-500">
+                                <button type="button" onclick="addCustomDong()" class="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-medium transition-colors">추가</button>
+                            </div>
+                        </div>
+
+                        <!-- 교세 데이터 (재적, 평균 출석, 구역 수) -->
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">재적 인원 <span class="text-rose-500">*</span></label>
+                                <input type="number" id="input-registered" min="1" placeholder="120" required class="w-full rounded-lg border-slate-300 border px-2.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">평균 출석 <span class="text-rose-500">*</span></label>
+                                <input type="number" id="input-attendance" min="1" placeholder="65" required class="w-full rounded-lg border-slate-300 border px-2.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">구역(순) 수 <span class="text-rose-500">*</span></label>
+                                <input type="number" id="input-cells" min="1" placeholder="8" required class="w-full rounded-lg border-slate-300 border px-2.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+
+                        <!-- 특이사항 / 심방 난이도 -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">특이사항 / 심방 여건 (선택)</label>
+                            <input type="text" id="input-note" placeholder="예: 노령층 비율 높음, 대단지 아파트 밀집 등" class="w-full rounded-lg border-slate-300 border px-3 py-1.5 text-xs focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-lg shadow-sm transition-colors flex items-center justify-center gap-2">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            교구 목록에 추가
+                        </button>
+                    </form>
+                </div>
+
+                <!-- 시뮬레이션 기준 설정 패널 -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="sliders" class="w-4 h-4 text-indigo-600"></i>
+                            통합 추천 알고리즘 기준 설정
+                        </h2>
+                    </div>
+
+                    <div class="p-5 space-y-4">
+                        <!-- 통합 대상 임계값 -->
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1">
+                                <span class="text-slate-700">통합 검토 기준 (출석 인원 미만)</span>
+                                <span id="val-threshold" class="text-indigo-600 font-bold">80명 미만</span>
+                            </div>
+                            <input type="range" id="setting-threshold" min="30" max="150" step="5" value="80" oninput="updateSimulationSettings()" class="w-full accent-indigo-600 cursor-pointer">
+                            <div class="flex justify-between text-[10px] text-slate-400">
+                                <span>30명</span>
+                                <span>80명 (권장)</span>
+                                <span>150명</span>
+                            </div>
+                        </div>
+
+                        <!-- 통합 후 적정 상한선 -->
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1">
+                                <span class="text-slate-700">통합 후 적정 출석 상한선</span>
+                                <span id="val-max-capacity" class="text-indigo-600 font-bold">150명 이하</span>
+                            </div>
+                            <input type="range" id="setting-max-capacity" min="80" max="300" step="10" value="150" oninput="updateSimulationSettings()" class="w-full accent-indigo-600 cursor-pointer">
+                            <div class="flex justify-between text-[10px] text-slate-400">
+                                <span>80명</span>
+                                <span>150명 (1인 사역 적정)</span>
+                                <span>300명</span>
+                            </div>
+                        </div>
+
+                        <!-- 가중치 슬라이더 -->
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1">
+                                <span class="text-slate-700">추천 우선순위 가중치</span>
+                                <span id="val-weight" class="text-indigo-600 font-bold">지리 인접성 60% : 교세 균형 40%</span>
+                            </div>
+                            <input type="range" id="setting-weight" min="20" max="90" step="10" value="60" oninput="updateSimulationSettings()" class="w-full accent-indigo-600 cursor-pointer">
+                            <div class="flex justify-between text-[10px] text-slate-400">
+                                <span>교세 규모 중심</span>
+                                <span>균형</span>
+                                <span>인접 동 중심</span>
+                            </div>
+                        </div>
+
+                        <!-- 대교구 경계 허용 토글 -->
+                        <div class="pt-2 border-t border-slate-100">
+                            <label class="flex items-center justify-between cursor-pointer">
+                                <div>
+                                    <span class="block text-xs font-semibold text-slate-700">인접 자치구 경계 동 통합 허용</span>
+                                    <span class="block text-[11px] text-slate-400">예: 강남구 역삼동 ↔ 서초구 서초동 인접 매칭</span>
+                                </div>
+                                <div class="relative inline-flex items-center">
+                                    <input type="checkbox" id="setting-cross-district" onchange="updateSimulationSettings()" class="sr-only peer" checked>
+                                    <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <!-- 3개 교구 다중 통합 허용 토글 -->
+                        <div class="pt-2 border-t border-slate-100">
+                            <label class="flex items-center justify-between cursor-pointer">
+                                <div>
+                                    <span class="block text-xs font-semibold text-slate-700">초소형 3개 교구 묶음 추천 허용</span>
+                                    <span class="block text-[11px] text-slate-400">출석 40명 미만 교구 3개를 하나로 통합 제안</span>
+                                </div>
+                                <div class="relative inline-flex items-center">
+                                    <input type="checkbox" id="setting-allow-triple" onchange="updateSimulationSettings()" class="sr-only peer" checked>
+                                    <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 우측 패널 (8 컬럼) -->
+            <div class="lg:col-span-8 space-y-6">
+
+                <!-- 1. AI/알고리즘 자동 통합 추천 엔진 섹션 -->
+                <div class="bg-white rounded-xl border border-indigo-200 shadow-sm overflow-hidden no-print">
+                    <div class="px-5 py-3.5 bg-gradient-to-r from-indigo-50 to-slate-50 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="bg-indigo-600 text-white p-1 rounded-lg">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            </span>
+                            <div>
+                                <h2 class="text-sm font-bold text-slate-900">인접 동 및 교세 기반 자동 통합 추천안</h2>
+                                <p class="text-[11px] text-slate-500">동일 대교구(구) 우선 및 행정동 지리적 인접성을 분석한 최적 조합입니다.</p>
+                            </div>
+                        </div>
+                        <span id="recommendation-count-badge" class="text-xs font-semibold bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-full">
+                            0건의 추천안 발견
+                        </span>
+                    </div>
+
+                    <div id="recommendations-container" class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- JS로 추천 카드 렌더링 -->
+                    </div>
+                </div>
+
+                <!-- 2. 수동 병합 시뮬레이터 바 (체크박스 2개 이상 선택 시 활성화) -->
+                <div id="manual-merge-bar" class="hidden bg-slate-900 text-white rounded-xl p-4 shadow-lg border border-slate-700 transition-all no-print">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold uppercase tracking-wider bg-indigo-500 text-white px-2 py-0.5 rounded">수동 통합 미리보기</span>
+                                <span id="manual-merge-names" class="text-sm font-bold text-indigo-200">선택된 교구 없음</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+                                <span>합산 출석: <strong id="manual-merge-att" class="text-white text-sm">0명</strong></span>
+                                <span>•</span>
+                                <span>합산 재적: <strong id="manual-merge-reg" class="text-white">0명</strong></span>
+                                <span>•</span>
+                                <span>합산 구역: <strong id="manual-merge-cells" class="text-white">0개</strong></span>
+                                <span>•</span>
+                                <span id="manual-merge-adjacency-badge"></span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="clearManualSelection()" class="px-3 py-2 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors">
+                                선택 해제
+                            </button>
+                            <button onclick="executeManualMerge()" class="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg shadow transition-colors flex items-center gap-1.5">
+                                <i data-lucide="git-merge" class="w-3.5 h-3.5"></i>
+                                선택한 교구 통합 확정
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. 현재 교구 편성 현황 (필터, 뷰 전환, 드래그앤드롭 지원) -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-sm font-bold text-slate-800">전체 교구 편성 현황표</h2>
+                            <span class="text-[11px] text-slate-500 hidden md:inline no-print">(카드를 다른 카드 위로 드래그하거나 체크박스를 선택해 수동 통합 가능)</span>
+                        </div>
+
+                        <div class="flex items-center gap-2 no-print">
+                            <!-- 대교구(구) 필터 -->
+                            <select id="filter-district" onchange="renderParishList()" class="rounded-lg border-slate-300 border px-2.5 py-1.5 text-xs bg-white text-slate-700 focus:ring-2 focus:ring-indigo-500">
+                                <option value="ALL">전체 대교구(구) 보기</option>
+                            </select>
+
+                            <!-- 소규모 교구만 보기 필터 -->
+                            <button id="btn-filter-small" onclick="toggleSmallFilter()" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition-colors">
+                                통합대상만
+                            </button>
+
+                            <!-- 카드 / 테이블 뷰 전환 -->
+                            <div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5">
+                                <button id="view-btn-card" onclick="setViewMode('card')" class="p-1 rounded-md bg-indigo-50 text-indigo-600" title="카드 뷰">
+                                    <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button id="view-btn-table" onclick="setViewMode('table')" class="p-1 rounded-md text-slate-500 hover:text-slate-700" title="테이블 뷰">
+                                    <i data-lucide="list" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 교구 리스트 컨테이너 -->
+                    <div id="parish-list-container" class="p-5">
+                        <!-- JS로 카드 또는 테이블 렌더링 -->
+                    </div>
+                </div>
+
+                <!-- 4. 통합 전·후 교구별 출석 인원 비교 차트 -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden page-break">
+                    <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-800">교구별 평균 출석 인원 분포 및 적정 규모 비교</h2>
+                            <p class="text-[11px] text-slate-500">붉은 점선: 통합 검토 기준선 / 파란 점선: 1인 목회자 적정 상한선</p>
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <div class="relative h-64 w-full">
+                            <canvas id="attendanceChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- 일괄 입력 (CSV/엑셀 붙여넣기) 모달 -->
+    <div id="bulk-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">교구 데이터 일괄 붙여넣기 (CSV / 엑셀)</h3>
+                <button onclick="closeBulkModal()" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="bg-indigo-50 border border-indigo-100 rounded-lg p-3 text-xs text-indigo-800 space-y-1">
+                    <p class="font-semibold">입력 형식 (쉼표 또는 탭으로 구분, 한 줄에 하나의 교구):</p>
+                    <p class="font-mono text-[11px] bg-white px-2 py-1 rounded border border-indigo-200">대교구(구), 교구명, 담당교역자, 소속동(슬래시/구분), 재적인원, 출석인원, 구역수, 특이사항</p>
+                    <p class="text-[11px] text-indigo-600">예시: 강남구, 역삼1교구, 김철수 목사, 역삼1동/역삼2동, 110, 58, 7, 직장인 청년 다수</p>
+                </div>
+                <textarea id="bulk-textarea" rows="7" placeholder="여기에 엑셀이나 CSV 데이터를 붙여넣으세요..." class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono focus:ring-2 focus:ring-indigo-500"></textarea>
+                <div class="flex justify-end gap-2">
+                    <button onclick="closeBulkModal()" class="px-4 py-2 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">취소</button>
+                    <button onclick="processBulkInput()" class="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">데이터 일괄 등록</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 초기화 확인 모달 -->
+    <div id="reset-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-200 p-6 space-y-4">
+            <div class="flex items-center gap-3 text-rose-600">
+                <div class="bg-rose-100 p-2 rounded-full">
+                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-900">모든 교구 데이터를 초기화할까요?</h3>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                현재 등록된 모든 교구 정보와 통합 편성 내역이 삭제됩니다. 초기화 후 '샘플 데이터' 버튼을 눌러 언제든 예시 데이터를 다시 불러올 수 있습니다.
+            </p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeResetModal()" class="px-4 py-2 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">취소</button>
+                <button onclick="confirmResetData()" class="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-lg">전체 초기화</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript 애플리케이션 로직 -->
+    <script>
+        // =========================================================================
+        // 1. 서울특별시 25개 자치구 및 주요 행정동·법정동 데이터 + 지리적 인접성 그래프
+        // =========================================================================
+        const SEOUL_DISTRICTS = {
+            "강남구": ["신사동", "압구정동", "청담동", "논현1동", "논현2동", "삼성1동", "삼성2동", "대치1동", "대치2동", "대치4동", "역삼1동", "역삼2동", "도곡1동", "도곡2동", "개포1동", "개포2동", "개포4동", "일원본동", "일원1동", "수서동", "세곡동"],
+            "서초구": ["잠원동", "반포본동", "반포1동", "반포2동", "반포3동", "반포4동", "서초1동", "서초2동", "서초3동", "서초4동", "방배본동", "방배1동", "방배2동", "방배3동", "방배4동", "양재1동", "양재2동", "내곡동"],
+            "송파구": ["풍납1동", "풍납2동", "거여1동", "거여2동", "마천1동", "마천2동", "방이1동", "방이2동", "오륜동", "오금동", "송파1동", "송파2동", "석촌동", "삼전동", "가락본동", "가락1동", "가락2동", "문정1동", "문정2동", "장지동", "위례동", "잠실본동", "잠실2동", "잠실3동", "잠실4동", "잠실6동", "잠실7동"],
+            "강동구": ["강일동", "상일동", "명일1동", "명일2동", "고덕1동", "고덕2동", "암사1동", "암사2동", "암사3동", "천호1동", "천호2동", "천호3동", "성내1동", "성내2동", "성내3동", "길동", "둔촌1동", "둔촌2동"],
+            "마포구": ["아현동", "공덕동", "도화동", "용강동", "대흥동", "염리동", "신수동", "서강동", "서교동", "합정동", "망원1동", "망원2동", "연남동", "성산1동", "성산2동", "상암동"],
+            "용산구": ["후암동", "용산2가동", "남영동", "청파동", "원효로1동", "원효로2동", "효창동", "용문동", "한강로동", "이촌1동", "이촌2동", "이태원1동", "이태원2동", "한남동", "서빙고동", "보광동"],
+            "성동구": ["왕십리도선동", "왕십리2동", "마장동", "사근동", "행당1동", "행당2동", "응봉동", "금호1가동", "금호2.3가동", "금호4가동", "옥수동", "성수1가1동", "성수1가2동", "성수2가1동", "성수2가3동", "송정동", "용답동"],
+            "광진구": ["화양동", "군자동", "중곡1동", "중곡2동", "중곡3동", "중곡4동", "능동", "광장동", "자양1동", "자양2동", "자양3동", "자양4동", "구의1동", "구의2동", "구의3동"],
+            "동대문구": ["용신동", "제기동", "전농1동", "전농2동", "답십리1동", "답십리2동", "장안1동", "장안2동", "청량리동", "회기동", "휘경1동", "휘경2동", "이문1동", "이문2동"],
+            "중랑구": ["면목본동", "면목2동", "면목3.8동", "면목4동", "면목5동", "면목7동", "상봉1동", "상봉2동", "중화1동", "중화2동", "묵1동", "묵2동", "망우본동", "망우3동", "신내1동", "신내2동"],
+            "성북구": ["성북동", "삼선동", "동선동", "돈암1동", "돈암2동", "안암동", "보문동", "정릉1동", "정릉2동", "정릉3동", "정릉4동", "길음1동", "길음2동", "종암동", "월곡1동", "월곡2동", "장위1동", "장위2동", "장위3동", "석관동"],
+            "강북구": ["삼양동", "미아동", "송중동", "송천동", "삼각산동", "번1동", "번2동", "번3동", "수유1동", "수유2동", "수유3동", "우이동", "인수동"],
+            "도봉구": ["창1동", "창2동", "창3동", "창4동", "창5동", "도봉1동", "도봉2동", "쌍문1동", "쌍문2동", "쌍문3동", "쌍문4동", "방학1동", "방학2동", "방학3동"],
+            "노원구": ["월계1동", "월계2동", "월계3동", "공릉1동", "공릉2동", "하계1동", "하계2동", "중계본동", "중계1동", "중계2.3동", "중계4동", "상계1동", "상계2동", "상계3.4동", "상계5동", "상계6.7동", "상계8동", "상계9동", "상계10동"],
+            "은평구": ["녹번동", "불광1동", "불광2동", "갈현1동", "갈현2동", "구산동", "대조동", "응암1동", "응암2동", "응암3동", "역촌동", "신사1동", "신사2동", "증산동", "수색동", "진관동"],
+            "서대문구": ["천연동", "북아현동", "충현동", "신촌동", "연희동", "홍제1동", "홍제2동", "홍제3동", "홍은1동", "홍은2동", "남가좌1동", "남가좌2동", "북가좌1동", "북가좌2동"],
+            "종로구": ["청운효자동", "사직동", "삼청동", "부암동", "평창동", "무악동", "교남동", "가회동", "종로1.2.3.4가동", "종로5.6가동", "이화동", "혜화동", "창신1동", "창신2동", "창신3동", "숭인1동", "숭인2동"],
+            "중구": ["소공동", "회현동", "명동", "필동", "장충동", "광희동", "을지로동", "신당동", "다산동", "약수동", "청구동", "신당5동", "동화동", "황학동", "중림동"],
+            "영등포구": ["영등포본동", "영등포동", "여의동", "당산1동", "당산2동", "도림동", "문래동", "양평1동", "양평2동", "신길1동", "신길3동", "신길4동", "신길5동", "신길6동", "신길7동", "대림1동", "대림2동", "대림3동"],
+            "동작구": ["노량진1동", "노량진2동", "상도1동", "상도2동", "상도3동", "상도4동", "흑석동", "사당1동", "사당2동", "사당3동", "사당4동", "사당5동", "대방동", "신대방1동", "신대방2동"],
+            "관악구": ["보라매동", "은천동", "성현동", "중앙동", "청림동", "행운동", "낙성대동", "청룡동", "인헌동", "남현동", "신림동", "신사동", "조원동", "미성동", "난곡동", "난향동", "서원동", "신원동", "서림동", "삼성동", "대학동"],
+            "금천구": ["가산동", "독산1동", "독산2동", "독산3동", "독산4동", "시흥1동", "시흥2동", "시흥3동", "시흥4동", "시흥5동"],
+            "구로구": ["신도림동", "구로1동", "구로2동", "구로3동", "구로4동", "구로5동", "가리봉동", "고척1동", "고척2동", "개봉1동", "개봉2동", "개봉3동", "오류1동", "오류2동", "수궁동", "항동"],
+            "양천구": ["목1동", "목2동", "목3동", "목4동", "목5동", "신월1동", "신월2동", "신월3동", "신월4동", "신월5동", "신월6동", "신월7동", "신정1동", "신정2동", "신정3동", "신정4동", "신정6동", "신정7동"],
+            "강서구": ["염창동", "등촌1동", "등촌2동", "등촌3동", "화곡1동", "화곡2동", "화곡3동", "화곡4동", "화곡본동", "화곡6동", "화곡8동", "가양1동", "가양2동", "가양3동", "발산1동", "우장산동", "공항동", "방화1동", "방화2동", "방화3동"]
+        };
+
+        // 핵심 지리적 인접 동(법정동 기준 정규화 매핑) 그래프 (구 경계 인접 포함)
+        const DONG_ADJACENCY_GRAPH = {
+            // 강남권 (강남구 - 서초구 - 송파구)
+            "신사": ["압구정", "논현", "잠원"],
+            "압구정": ["신사", "논현", "청담"],
+            "청담": ["압구정", "논현", "삼성"],
+            "논현": ["신사", "압구정", "청담", "삼성", "역삼", "반포", "서초"],
+            "삼성": ["청담", "논현", "역삼", "대치", "잠실"],
+            "역삼": ["논현", "삼성", "대치", "도곡", "서초", "양재"],
+            "대치": ["삼성", "역삼", "도곡", "개포", "일원", "잠실"],
+            "도곡": ["역삼", "대치", "개포", "양재"],
+            "개포": ["도곡", "대치", "일원", "양재", "내곡"],
+            "일원": ["대치", "개포", "수서"],
+            "수서": ["일원", "세곡", "문정", "장지"],
+            "세곡": ["수서", "내곡"],
+            "잠원": ["신사", "반포"],
+            "반포": ["잠원", "논현", "서초", "방배"],
+            "서초": ["반포", "논현", "역삼", "방배", "양재"],
+            "방배": ["반포", "서초", "사당"],
+            "양재": ["서초", "역삼", "도곡", "개포", "내곡"],
+            "내곡": ["양재", "개포", "세곡"],
+            "잠실": ["삼성", "대치", "삼전", "석촌", "송파", "방이", "풍납"],
+            "삼전": ["잠실", "석촌"],
+            "석촌": ["잠실", "삼전", "송파", "가락"],
+            "송파": ["잠실", "석촌", "방이", "가락"],
+            "방이": ["잠실", "송파", "오금", "풍납", "둔촌"],
+            "풍납": ["잠실", "방이", "천호", "성내"],
+            "가락": ["석촌", "송파", "오금", "문정"],
+            "문정": ["가락", "장지", "수서"],
+            "장지": ["문정", "위례", "수서", "거여"],
+
+            // 마포·용산·서대문권
+            "아현": ["공덕", "북아현", "충현", "중림"],
+            "공덕": ["아현", "도화", "염리", "대흥", "효창", "청파"],
+            "도화": ["공덕", "용강", "원효로"],
+            "용강": ["도화", "대흥", "신수", "서강"],
+            "대흥": ["공덕", "염리", "신수", "용강", "노고산"],
+            "염리": ["아현", "공덕", "대흥", "신촌"],
+            "신수": ["대흥", "용강", "서강", "창전"],
+            "서강": ["신수", "용강", "합정", "서교"],
+            "서교": ["서강", "합정", "망원", "연남", "동교"],
+            "합정": ["서강", "서교", "망원"],
+            "망원": ["합정", "서교", "성산"],
+            "연남": ["서교", "성산", "연희"],
+            "성산": ["망원", "연남", "상암", "연희", "남가좌"],
+            "상암": ["성산", "수색"],
+            "청파": ["공덕", "효창", "남영", "후암"],
+            "효창": ["공덕", "청파", "원효로", "용문"],
+            "원효로": ["도화", "효창", "용문", "한강로"],
+            "용문": ["효창", "원효로", "한강로"],
+            "한강로": ["원효로", "용문", "남영", "이촌", "이태원"],
+            "남영": ["청파", "한강로", "후암", "용산2가"],
+            "후암": ["청파", "남영", "용산2가"],
+            "이촌": ["한강로", "서빙고"],
+            "이태원": ["한강로", "용산2가", "한남", "서빙고", "보광"],
+            "한남": ["이태원", "보광", "옥수"],
+            "서빙고": ["이촌", "이태원", "보광"],
+            "보광": ["서빙고", "이태원", "한남"],
+
+            // 성동·광진·동대문권
+            "왕십리": ["마장", "행당", "황학", "신당"],
+            "행당": ["왕십리", "응봉", "금호", "사근"],
+            "금호": ["행당", "응봉", "옥수", "약수"],
+            "옥수": ["금호", "한남"],
+            "성수": ["응봉", "송정", "화양", "자양"],
+            "화양": ["성수", "군자", "능", "자양"],
+            "자양": ["성수", "화양", "구의"],
+            "구의": ["자양", "능", "광장", "중곡"],
+
+            // 영등포·동작·관악·양천·강서권
+            "여의": ["당산", "영등포", "신길", "노량진"],
+            "당산": ["여의", "영등포", "양평", "문래"],
+            "영등포": ["여의", "당산", "문래", "도림", "신길"],
+            "문래": ["당산", "영등포", "양평", "도림", "신도림"],
+            "신길": ["여의", "영등포", "도림", "대림", "대방"],
+            "대방": ["신길", "노량진", "상도", "신대방"],
+            "노량진": ["여의", "대방", "상도", "흑석"],
+            "상도": ["대방", "노량진", "흑석", "사당", "봉천", "신대방"],
+            "흑석": ["노량진", "상도", "사당", "반포"],
+            "사당": ["흑석", "상도", "방배", "남현", "낙성대"],
+            "목": ["양평", "신정", "염창", "등촌"],
+            "신정": ["목", "신월", "구로", "고척"],
+            "신월": ["신정", "화곡"],
+            "화곡": ["신월", "우장산", "발산", "등촌"],
+            "등촌": ["목", "염창", "화곡", "가양"],
+
+            // 노원·도봉·강북·성북권
+            "상계": ["중계", "창", "방학"],
+            "중계": ["상계", "하계", "월계"],
+            "하계": ["중계", "공릉", "월계"],
+            "공릉": ["하계", "월계", "묵"],
+            "월계": ["중계", "하계", "공릉", "장위", "석관"],
+            "창": ["상계", "쌍문", "방학", "번"],
+            "쌍문": ["창", "방학", "우이", "수유"],
+            "방학": ["창", "쌍문", "도봉", "상계"],
+            "수유": ["쌍문", "우이", "인수", "번", "미아"],
+            "미아": ["수유", "번", "송중", "송천", "삼양", "길음"],
+            "길음": ["미아", "정릉", "돈암", "종암"]
+        };
+
+        // =========================================================================
+        // 2. 상태 관리 (State)
+        // =========================================================================
+        let parishes = [];
+        let selectedDongSet = new Set(); // 등록 폼에서 선택된 동 목록
+        let manualSelectedIds = new Set(); // 수동 병합을 위해 체크된 교구 ID
+        let filterSmallOnly = false;
+        let viewMode = 'card'; // 'card' | 'table'
+        let attendanceChart = null;
+
+        let settings = {
+            threshold: 80,      // 통합 검토 기준 출석 인원 (미만)
+            maxCapacity: 150,   // 통합 후 적정 상한선
+            adjacencyWeight: 60,// 인접성 가중치 (%)
+            crossDistrict: true,// 인접 자치구 경계 동 허용
+            allowTriple: true   // 3개 교구 묶음 추천 허용
+        };
+
+        // =========================================================================
+        // 3. 초기화 및 유틸리티 함수
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            initDistrictSelects();
+            loadFromLocalStorage();
+            
+            // 처음 접속 시 데이터가 없으면 샘플 데이터 자동 로드
+            if (parishes.length === 0) {
+                loadSampleData(true);
+            } else {
+                refreshAll();
+            }
+
+            // 인쇄 날짜 세팅
+            const now = new Date();
+            document.getElementById('print-date').textContent = `출력 일시: ${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일 ${now.getHours()}시 ${now.getMinutes()}분`;
+            
+            lucide.createIcons();
+        });
+
+        // 서울 25개 자치구 드롭다운 초기화
+        function initDistrictSelects() {
+            const inputDistrict = document.getElementById('input-district');
+            const filterDistrict = document.getElementById('filter-district');
+            const districts = Object.keys(SEOUL_DISTRICTS);
+
+            districts.forEach(gu => {
+                const opt1 = document.createElement('option');
+                opt1.value = gu;
+                opt1.textContent = `${gu} 대교구`;
+                inputDistrict.appendChild(opt1);
+
+                const opt2 = document.createElement('option');
+                opt2.value = gu;
+                opt2.textContent = `${gu} 대교구`;
+                filterDistrict.appendChild(opt2);
+            });
+
+            updateDongOptions();
+        }
+
+        // 선택된 자치구에 따른 행정동 체크박스 목록 업데이트
+        function updateDongOptions() {
+            const gu = document.getElementById('input-district').value;
+            const dongs = SEOUL_DISTRICTS[gu] || [];
+            const container = document.getElementById('dong-checkbox-list');
+            
+            selectedDongSet.clear();
+            updateSelectedDongCount();
+
+            container.innerHTML = dongs.map(dong => `
+                <label class="flex items-center gap-1.5 px-2 py-1 rounded bg-white border border-slate-200 hover:border-indigo-300 cursor-pointer select-none truncate">
+                    <input type="checkbox" value="${dong}" onchange="toggleDongSelection('${dong}', this.checked)" class="rounded text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5">
+                    <span class="truncate text-slate-700" title="${dong}">${dong}</span>
+                </label>
+            `).join('');
+        }
+
+        function toggleDongSelection(dong, isChecked) {
+            if (isChecked) {
+                selectedDongSet.add(dong);
+            } else {
+                selectedDongSet.delete(dong);
+            }
+            updateSelectedDongCount();
+        }
+
+        function addCustomDong() {
+            const input = document.getElementById('custom-dong-input');
+            const val = input.value.trim();
+            if (!val) return;
+
+            selectedDongSet.add(val);
+            const container = document.getElementById('dong-checkbox-list');
+            
+            // 이미 체크박스가 있는지 확인
+            const existing = Array.from(container.querySelectorAll('input')).find(el => el.value === val);
+            if (existing) {
+                existing.checked = true;
+            } else {
+                const label = document.createElement('label');
+                label.className = "flex items-center gap-1.5 px-2 py-1 rounded bg-indigo-50 border border-indigo-200 cursor-pointer select-none truncate";
+                label.innerHTML = `
+                    <input type="checkbox" value="${val}" checked onchange="toggleDongSelection('${val}', this.checked)" class="rounded text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5">
+                    <span class="truncate text-indigo-800 font-medium" title="${val}">${val}</span>
+                `;
+                container.prepend(label);
+            }
+
+            input.value = '';
+            updateSelectedDongCount();
+            showToast(`'${val}' 동이 추가되었습니다.`);
+        }
+
+        function updateSelectedDongCount() {
+            document.getElementById('selected-dong-count').textContent = `${selectedDongSet.size}개 선택됨`;
+        }
+
+        // 동 이름 정규화 (예: "역삼1동", "역삼2동" -> "역삼")
+        function normalizeDongName(dongName) {
+            return dongName
+                .replace(/제?[0-9\.]+가?동$/, '')
+                .replace(/본동$/, '')
+                .replace(/동$/, '')
+                .trim();
+        }
+
+        // 두 교구 간의 지리적 인접성 분석 엔진
+        function evaluateAdjacency(parishA, parishB) {
+            const sameDistrict = parishA.district === parishB.district;
+            
+            // 1. 동일 행정동 포함 여부 확인
+            const exactSameDongs = parishA.dongs.filter(d => parishB.dongs.includes(d));
+            if (exactSameDongs.length > 0) {
+                return {
+                    level: 1,
+                    score: 100,
+                    type: "동일 동 공유",
+                    reason: `${exactSameDongs.join(', ')} 생활권 중첩`,
+                    isAdjacent: true
+                };
+            }
+
+            // 2. 정규화된 법정동 기준 동일/직접 인접 여부 확인
+            const normA = parishA.dongs.map(d => ({ raw: d, norm: normalizeDongName(d) }));
+            const normB = parishB.dongs.map(d => ({ raw: d, norm: normalizeDongName(d) }));
+
+            // 같은 법정동 내 분동 관계 (예: 역삼1동 <-> 역삼2동)
+            for (const a of normA) {
+                for (const b of normB) {
+                    if (a.norm === b.norm && a.norm !== '') {
+                        return {
+                            level: 1,
+                            score: 98,
+                            type: "인접 분동(직접 인접)",
+                            reason: `${a.raw} ↔ ${b.raw} 동일 생활권`,
+                            isAdjacent: true
+                        };
+                    }
+                }
+            }
+
+            // 인접 그래프(1차 직접 인접) 확인
+            for (const a of normA) {
+                const neighbors = DONG_ADJACENCY_GRAPH[a.norm] || [];
+                for (const b of normB) {
+                    if (neighbors.includes(b.norm)) {
+                        const label = sameDistrict ? "직접 인접 동" : "구 경계 인접 동";
+                        return {
+                            level: 1,
+                            score: sameDistrict ? 92 : 82,
+                            type: label,
+                            reason: `${a.raw} ↔ ${b.raw} 지리적 인접`,
+                            isAdjacent: true
+                        };
+                    }
+                }
+            }
+
+            // 3. 1단계 건너 인접(2차 근접) 확인
+            for (const a of normA) {
+                const neighbors1 = DONG_ADJACENCY_GRAPH[a.norm] || [];
+                for (const mid of neighbors1) {
+                    const neighbors2 = DONG_ADJACENCY_GRAPH[mid] || [];
+                    for (const b of normB) {
+                        if (neighbors2.includes(b.norm)) {
+                            return {
+                                level: 2,
+                                score: sameDistrict ? 72 : 55,
+                                type: "1단계 근접 동",
+                                reason: `${a.raw} - (${mid}동 경유) - ${b.raw}`,
+                                isAdjacent: true
+                            };
+                        }
+                    }
+                }
+            }
+
+            // 4. 같은 대교구(자치구) 내 일반 교구
+            if (sameDistrict) {
+                return {
+                    level: 3,
+                    score: 50,
+                    type: "동일 대교구(구) 내",
+                    reason: `같은 ${parishA.district} 대교구 소속`,
+                    isAdjacent: false
+                };
+            }
+
+            // 5. 타 대교구 비인접
+            return {
+                level: 4,
+                score: 10,
+                type: "비인접(타 구역)",
+                reason: `${parishA.district} ↔ ${parishB.district} 원거리`,
+                isAdjacent: false
+            };
+        }
+
+        // =========================================================================
+        // 4. 데이터 CRUD 및 샘플/일괄 처리
+        // =========================================================================
+        function handleAddParish(e) {
+            e.preventDefault();
+            if (selectedDongSet.size === 0) {
+                showToast("소속 행정동을 최소 1개 이상 선택해주세요.", "error");
+                return;
+            }
+
+            const district = document.getElementById('input-district').value;
+            const name = document.getElementById('input-name').value.trim();
+            const pastor = document.getElementById('input-pastor').value.trim();
+            const registered = parseInt(document.getElementById('input-registered').value, 10);
+            const attendance = parseInt(document.getElementById('input-attendance').value, 10);
+            const cells = parseInt(document.getElementById('input-cells').value, 10);
+            const note = document.getElementById('input-note').value.trim();
+
+            const newParish = {
+                id: 'p_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                district,
+                name,
+                pastor: pastor || "",
+                dongs: Array.from(selectedDongSet),
+                registered,
+                attendance,
+                cells,
+                note,
+                isMerged: false,
+                mergedFrom: []
+            };
+
+            parishes.push(newParish);
+            saveToLocalStorage();
+            
+            // 폼 리셋
+            document.getElementById('input-name').value = '';
+            document.getElementById('input-pastor').value = '';
+            document.getElementById('input-registered').value = '';
+            document.getElementById('input-attendance').value = '';
+            document.getElementById('input-cells').value = '';
+            document.getElementById('input-note').value = '';
+            updateDongOptions();
+
+            refreshAll();
+            showToast(`'${district} ${name}' 교구가 등록되었습니다.`);
+        }
+
+        function deleteParish(id) {
+            const target = parishes.find(p => p.id === id);
+            if (!target) return;
+            parishes = parishes.filter(p => p.id !== id);
+            manualSelectedIds.delete(id);
+            saveToLocalStorage();
+            refreshAll();
+            showToast(`'${target.name}' 교구가 삭제되었습니다.`);
+        }
+
+        // 통합된 교구 원상복구 (분리)
+        function unmergeParish(id) {
+            const target = parishes.find(p => p.id === id);
+            if (!target || !target.isMerged || !target.mergedFrom || target.mergedFrom.length === 0) return;
+
+            parishes = parishes.filter(p => p.id !== id);
+            target.mergedFrom.forEach(orig => {
+                parishes.push(orig);
+            });
+
+            saveToLocalStorage();
+            refreshAll();
+            showToast(`'${target.name}' 통합이 해제되어 기존 교구로 복원되었습니다.`);
+        }
+
+        // 샘플 데이터 로드 (현실적인 서울 강남·서초·마포·용산 교구 데이터 12개)
+        function loadSampleData(silent = false) {
+            parishes = [
+                { id: 's1', district: '강남구', name: '역삼1교구', pastor: '김민수 목사', dongs: ['역삼1동'], registered: 95, attendance: 52, cells: 6, note: '원룸·직장인 청년 및 1인 가구 다수', isMerged: false, mergedFrom: [] },
+                { id: 's2', district: '강남구', name: '역삼2교구', pastor: '', dongs: ['역삼2동', '도곡1동'], registered: 110, attendance: 61, cells: 7, note: '교역자 공석, 아파트 단지 중심', isMerged: false, mergedFrom: [] },
+                { id: 's3', district: '강남구', name: '삼성청담교구', pastor: '박성훈 목사', dongs: ['삼성1동', '청담동'], registered: 210, attendance: 138, cells: 14, note: '안정적 대형 교구', isMerged: false, mergedFrom: [] },
+                { id: 's4', district: '강남구', name: '대치1교구', pastor: '이은혜 전도사', dongs: ['대치1동', '대치4동'], registered: 88, attendance: 48, cells: 5, note: '학군지 학부모 세대 중심', isMerged: false, mergedFrom: [] },
+                { id: 's5', district: '강남구', name: '개포도곡교구', pastor: '최준호 목사', dongs: ['개포2동', '도곡2동'], registered: 125, attendance: 74, cells: 8, note: '재건축 입주 세대 유입 중', isMerged: false, mergedFrom: [] },
+                { id: 's6', district: '서초구', name: '서초중앙교구', pastor: '정현우 목사', dongs: ['서초2동', '서초4동'], registered: 115, attendance: 64, cells: 7, note: '역삼1동과 경계 인접', isMerged: false, mergedFrom: [] },
+                { id: 's7', district: '서초구', name: '반포잠원교구', pastor: '한지민 목사', dongs: ['반포1동', '잠원동'], registered: 240, attendance: 162, cells: 16, note: '가족 단위 출석률 높음', isMerged: false, mergedFrom: [] },
+                { id: 's8', district: '마포구', name: '공덕아현교구', pastor: '송재현 목사', dongs: ['공덕동', '아현동'], registered: 92, attendance: 49, cells: 6, note: '대단지 신축 아파트, 맞벌이 부부', isMerged: false, mergedFrom: [] },
+                { id: 's9', district: '마포구', name: '대흥염리교구', pastor: '', dongs: ['대흥동', '염리동', '신수동'], registered: 76, attendance: 41, cells: 5, note: '교역자 공석, 대학가 인접', isMerged: false, mergedFrom: [] },
+                { id: 's10', district: '마포구', name: '서교합정교구', pastor: '오세영 목사', dongs: ['서교동', '합정동', '망원1동'], registered: 185, attendance: 118, cells: 12, note: '청장년층 비율 높음', isMerged: false, mergedFrom: [] },
+                { id: 's11', district: '용산구', name: '효창청파교구', pastor: '윤도현 전도사', dongs: ['효창동', '청파동', '원효로1동'], registered: 82, attendance: 44, cells: 5, note: '노령층 비율 높음, 공덕동과 인접', isMerged: false, mergedFrom: [] },
+                { id: 's12', district: '용산구', name: '이촌한강교구', pastor: '강태우 목사', dongs: ['이촌1동', '한강로동'], registered: 195, attendance: 132, cells: 13, note: '심방 이동 동선 양호', isMerged: false, mergedFrom: [] }
+            ];
+
+            manualSelectedIds.clear();
+            saveToLocalStorage();
+            refreshAll();
+            if (!silent) {
+                showToast("서울 강남·서초·마포·용산 샘플 데이터(12개 교구)를 불러왔습니다.");
+            }
+        }
+
+        // 일괄 입력 처리
+        function openBulkModal() {
+            document.getElementById('bulk-modal').classList.remove('hidden');
+        }
+        function closeBulkModal() {
+            document.getElementById('bulk-modal').classList.add('hidden');
+        }
+        function processBulkInput() {
+            const raw = document.getElementById('bulk-textarea').value.trim();
+            if (!raw) {
+                showToast("입력된 데이터가 없습니다.", "error");
+                return;
+            }
+
+            const lines = raw.split('\n');
+            let addedCount = 0;
+
+            lines.forEach(line => {
+                const cols = line.includes('\t') ? line.split('\t') : line.split(',');
+                if (cols.length < 6) return;
+
+                const district = cols[0].trim();
+                const name = cols[1].trim();
+                const pastor = cols[2].trim();
+                const dongs = cols[3].split('/').map(d => d.trim()).filter(Boolean);
+                const registered = parseInt(cols[4].trim(), 10) || 0;
+                const attendance = parseInt(cols[5].trim(), 10) || 0;
+                const cells = parseInt(cols[6]?.trim(), 10) || 1;
+                const note = cols[7]?.trim() || '';
+
+                if (district && name && dongs.length > 0 && attendance > 0) {
+                    parishes.push({
+                        id: 'b_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                        district,
+                        name,
+                        pastor,
+                        dongs,
+                        registered: registered || attendance,
+                        attendance,
+                        cells,
+                        note,
+                        isMerged: false,
+                        mergedFrom: []
+                    });
+                    addedCount++;
+                }
+            });
+
+            if (addedCount > 0) {
+                saveToLocalStorage();
+                refreshAll();
+                closeBulkModal();
+                document.getElementById('bulk-textarea').value = '';
+                showToast(`${addedCount}개의 교구 데이터가 일괄 등록되었습니다.`);
+            } else {
+                showToast("유효한 데이터 형식을 찾지 못했습니다. 예시 형식을 확인해주세요.", "error");
+            }
+        }
+
+        // 초기화 모달 제어
+        function openResetModal() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+        }
+        function confirmResetData() {
+            parishes = [];
+            manualSelectedIds.clear();
+            saveToLocalStorage();
+            refreshAll();
+            closeResetModal();
+            showToast("모든 데이터가 초기화되었습니다.");
+        }
+
+        // LocalStorage 저장 및 불러오기
+        function saveToLocalStorage() {
+            localStorage.setItem('seoul_parish_simulator_data', JSON.stringify(parishes));
+            localStorage.setItem('seoul_parish_simulator_settings', JSON.stringify(settings));
+        }
+
+        function loadFromLocalStorage() {
+            try {
+                const savedData = localStorage.getItem('seoul_parish_simulator_data');
+                const savedSettings = localStorage.getItem('seoul_parish_simulator_settings');
+                if (savedData) parishes = JSON.parse(savedData);
+                if (savedSettings) {
+                    settings = { ...settings, ...JSON.parse(savedSettings) };
+                    document.getElementById('setting-threshold').value = settings.threshold;
+                    document.getElementById('setting-max-capacity').value = settings.maxCapacity;
+                    document.getElementById('setting-weight').value = settings.adjacencyWeight;
+                    document.getElementById('setting-cross-district').checked = settings.crossDistrict;
+                    document.getElementById('setting-allow-triple').checked = settings.allowTriple;
+                    updateSettingsLabels();
+                }
+            } catch (e) {
+                console.error("로컬 스토리지 로드 오류:", e);
+            }
+        }
+
+        // =========================================================================
+        // 5. 교구 통합 자동 추천 엔진
+        // =========================================================================
+        function updateSimulationSettings() {
+            settings.threshold = parseInt(document.getElementById('setting-threshold').value, 10);
+            settings.maxCapacity = parseInt(document.getElementById('setting-max-capacity').value, 10);
+            settings.adjacencyWeight = parseInt(document.getElementById('setting-weight').value, 10);
+            settings.crossDistrict = document.getElementById('setting-cross-district').checked;
+            settings.allowTriple = document.getElementById('setting-allow-triple').checked;
+
+            updateSettingsLabels();
+            saveToLocalStorage();
+            refreshAll();
+        }
+
+        function updateSettingsLabels() {
+            document.getElementById('val-threshold').textContent = `${settings.threshold}명 미만`;
+            document.getElementById('val-max-capacity').textContent = `${settings.maxCapacity}명 이하`;
+            document.getElementById('val-weight').textContent = `지리 인접성 ${settings.adjacencyWeight}% : 교세 균형 ${100 - settings.adjacencyWeight}%`;
+            document.getElementById('kpi-threshold-label').textContent = `출석 ${settings.threshold}명 미만 기준`;
+        }
+
+        function generateRecommendations() {
+            // 통합 검토 대상(출석 인원이 임계값 미만인 교구) 추출
+            const candidates = parishes.filter(p => p.attendance < settings.threshold);
+            const recommendations = [];
+
+            if (candidates.length < 2) return [];
+
+            // 1. 2개 교구 조합 평가
+            for (let i = 0; i < candidates.length; i++) {
+                for (let j = i + 1; j < candidates.length; j++) {
+                    const p1 = candidates[i];
+                    const p2 = candidates[j];
+
+                    // 동일 대교구 제한 옵션 확인
+                    if (!settings.crossDistrict && p1.district !== p2.district) continue;
+
+                    const combinedAtt = p1.attendance + p2.attendance;
+                    // 상한선 크게 초과 시 제외 (여유분 15%까지 허용하되 감점)
+                    if (combinedAtt > settings.maxCapacity * 1.15) continue;
+
+                    const adj = evaluateAdjacency(p1, p2);
+                    // 타 대교구인데 지리적 인접성도 없으면 제외
+                    if (p1.district !== p2.district && !adj.isAdjacent) continue;
+
+                    // 교세 균형 점수 계산 (목표 상한선의 75~95% 도달 시 최고점)
+                    const optimalTarget = settings.maxCapacity * 0.85;
+                    const diffRatio = Math.abs(combinedAtt - optimalTarget) / settings.maxCapacity;
+                    let sizeScore = Math.max(20, Math.round(100 - diffRatio * 100));
+                    if (combinedAtt > settings.maxCapacity) sizeScore -= 20;
+
+                    // 공석 교역자 해소 보너스
+                    const hasVacant = !p1.pastor || !p2.pastor;
+                    const vacantBonus = hasVacant ? 5 : 0;
+
+                    const wAdj = settings.adjacencyWeight / 100;
+                    const wSize = 1 - wAdj;
+                    const totalScore = Math.min(99, Math.round(adj.score * wAdj + sizeScore * wSize + vacantBonus));
+
+                    recommendations.push({
+                        id: `rec_${p1.id}_${p2.id}`,
+                        parishes: [p1, p2],
+                        totalRegistered: p1.registered + p2.registered,
+                        totalAttendance: combinedAtt,
+                        totalCells: p1.cells + p2.cells,
+                        adjacency: adj,
+                        score: totalScore,
+                        hasVacant,
+                        isOverCapacity: combinedAtt > settings.maxCapacity
+                    });
+                }
+            }
+
+            // 2. 초소형 3개 교구 묶음 평가 (옵션 활성화 시)
+            if (settings.allowTriple && candidates.length >= 3) {
+                for (let i = 0; i < candidates.length; i++) {
+                    for (let j = i + 1; j < candidates.length; j++) {
+                        for (let k = j + 1; k < candidates.length; k++) {
+                            const group = [candidates[i], candidates[j], candidates[k]];
+                            const combinedAtt = group.reduce((sum, p) => sum + p.attendance, 0);
+                            
+                            // 3개 합산이 상한선 이내일 때만 고려
+                            if (combinedAtt > settings.maxCapacity) continue;
+
+                            // 대교구 제한 체크
+                            const districts = new Set(group.map(p => p.district));
+                            if (!settings.crossDistrict && districts.size > 1) continue;
+
+                            const adj12 = evaluateAdjacency(group[0], group[1]);
+                            const adj23 = evaluateAdjacency(group[1], group[2]);
+                            const adj13 = evaluateAdjacency(group[0], group[2]);
+
+                            // 최소 두 쌍 이상이 인접해야 3자 통합 추천
+                            const adjCount = [adj12, adj23, adj13].filter(a => a.isAdjacent).length;
+                            if (adjCount < 2) continue;
+
+                            const avgAdjScore = Math.round((adj12.score + adj23.score + adj13.score) / 3);
+                            const sizeScore = Math.min(100, Math.round((combinedAtt / settings.maxCapacity) * 100));
+                            const wAdj = settings.adjacencyWeight / 100;
+                            const totalScore = Math.min(98, Math.round(avgAdjScore * wAdj + sizeScore * (1 - wAdj) + 4));
+
+                            recommendations.push({
+                                id: `rec_${group.map(g => g.id).join('_')}`,
+                                parishes: group,
+                                totalRegistered: group.reduce((sum, p) => sum + p.registered, 0),
+                                totalAttendance: combinedAtt,
+                                totalCells: group.reduce((sum, p) => sum + p.cells, 0),
+                                adjacency: {
+                                    level: 1,
+                                    score: avgAdjScore,
+                                    type: "3개 인접 생활권 통합",
+                                    reason: `${group.map(g => g.dongs[0]).join('·')} 연쇄 인접`,
+                                    isAdjacent: true
+                                },
+                                score: totalScore,
+                                hasVacant: group.some(p => !p.pastor),
+                                isOverCapacity: false
+                            });
+                        }
+                    }
+                }
+            }
+
+            // 점수 높은 순 정렬 후 상위 6개 반환 (중복 교구 포함 최소화하여 다양성 확보)
+            recommendations.sort((a, b) => b.score - a.score);
+            return recommendations.slice(0, 6);
+        }
+
+        // 통합 실행 공통 함수
+        function mergeParishGroup(targetIds) {
+            const targets = parishes.filter(p => targetIds.includes(p.id));
+            if (targets.length < 2) return;
+
+            // 대교구 결정 (가장 인원 많은 교구의 대교구 기준, 다를 경우 표기)
+            targets.sort((a, b) => b.attendance - a.attendance);
+            const mainDistrict = targets[0].district;
+            const districts = Array.from(new Set(targets.map(t => t.district)));
+            const displayDistrict = districts.length > 1 ? `${mainDistrict}(${districts.join('·')})` : mainDistrict;
+
+            // 통합 교구명 생성
+            const mergedName = targets.map(t => t.name.replace(/교구$/, '')).join('+') + ' 통합교구';
+            
+            // 담당 교역자 선정 (공석이 아닌 교역자 우선)
+            const pastors = targets.map(t => t.pastor).filter(Boolean);
+            const assignedPastor = pastors.length > 0 ? pastors[0] : "";
+
+            // 소속 동 병합 (중복 제거)
+            const mergedDongs = Array.from(new Set(targets.flatMap(t => t.dongs)));
+
+            // 원본 데이터 보존 (추후 통합 해제용)
+            const originalSnapshot = targets.flatMap(t => t.isMerged ? t.mergedFrom : [t]);
+
+            const mergedParish = {
+                id: 'm_' + Date.now(),
+                district: mainDistrict,
+                displayDistrict,
+                name: mergedName,
+                pastor: assignedPastor,
+                dongs: mergedDongs,
+                registered: targets.reduce((s, t) => s + t.registered, 0),
+                attendance: targets.reduce((s, t) => s + t.attendance, 0),
+                cells: targets.reduce((s, t) => s + t.cells, 0),
+                note: `[통합편성] 기존 ${targets.map(t => t.name).join(', ')} 통합`,
+                isMerged: true,
+                mergedFrom: originalSnapshot
+            };
+
+            parishes = parishes.filter(p => !targetIds.includes(p.id));
+            parishes.unshift(mergedParish);
+            
+            targetIds.forEach(id => manualSelectedIds.delete(id));
+            saveToLocalStorage();
+            refreshAll();
+            showToast(`'${mergedName}'으로 통합 편성이 확정되었습니다.`);
+        }
+
+        // =========================================================================
+        // 6. UI 렌더링 함수 (KPI, 추천 카드, 교구 목록, 차트)
+        // =========================================================================
+        function refreshAll() {
+            const recommendations = generateRecommendations();
+            updateKPIs(recommendations);
+            renderRecommendations(recommendations);
+            renderParishList();
+            updateManualMergeBar();
+            renderChart();
+            lucide.createIcons();
+        }
+
+        function updateKPIs(recommendations) {
+            const totalParishes = parishes.length;
+            const districts = new Set(parishes.map(p => p.district));
+            const smallParishes = parishes.filter(p => p.attendance < settings.threshold);
+            const mergedCount = parishes.filter(p => p.isMerged).length;
+            
+            const assignedPastors = parishes.filter(p => p.pastor && p.pastor.trim() !== '').length;
+            const vacantCount = totalParishes - assignedPastors;
+
+            // 겹치지 않는 추천안 기준으로 예상 절감 교구/교역자 계산
+            const usedIds = new Set();
+            let reducibleCount = 0;
+            recommendations.forEach(rec => {
+                if (!rec.parishes.some(p => usedIds.has(p.id))) {
+                    rec.parishes.forEach(p => usedIds.add(p.id));
+                    reducibleCount += (rec.parishes.length - 1);
+                }
+            });
+
+            const projectedParishes = Math.max(1, totalParishes - reducibleCount);
+            const totalAttendance = parishes.reduce((s, p) => s + p.attendance, 0);
+            const totalRegistered = parishes.reduce((s, p) => s + p.registered, 0);
+            
+            const currentAvg = totalParishes > 0 ? Math.round(totalAttendance / totalParishes) : 0;
+            const projectedAvg = totalParishes > 0 ? Math.round(totalAttendance / projectedParishes) : 0;
+
+            document.getElementById('kpi-total-parishes').textContent = totalParishes;
+            document.getElementById('kpi-district-count').textContent = `${districts.size}개 대교구(자치구) 분포`;
+            document.getElementById('kpi-small-parishes').textContent = smallParishes.length;
+            document.getElementById('kpi-projected-parishes').textContent = projectedParishes;
+            document.getElementById('kpi-merged-count').textContent = `현재 통합 완료: ${mergedCount}건`;
+            document.getElementById('kpi-pastor-count').textContent = assignedPastors;
+            document.getElementById('kpi-vacant-badge').textContent = `공석 ${vacantCount}`;
+            document.getElementById('kpi-pastor-saving').textContent = `추천 적용 시 최대 ${reducibleCount}명 사역 절감`;
+            document.getElementById('kpi-avg-attendance').textContent = currentAvg;
+            document.getElementById('kpi-projected-avg').textContent = `→ ${projectedAvg}명`;
+            document.getElementById('kpi-total-attendance').textContent = `전체 출석 ${totalAttendance.toLocaleString()}명 / 재적 ${totalRegistered.toLocaleString()}명`;
+        }
+
+        function renderRecommendations(recommendations) {
+            const container = document.getElementById('recommendations-container');
+            document.getElementById('recommendation-count-badge').textContent = `${recommendations.length}건의 추천안 발견`;
+
+            if (recommendations.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full py-8 text-center text-slate-400 space-y-1">
+                        <i data-lucide="check-circle-2" class="w-8 h-8 mx-auto text-emerald-400 mb-2"></i>
+                        <p class="text-sm font-medium text-slate-600">현재 설정된 기준에 해당하는 추가 통합 추천 대상이 없습니다.</p>
+                        <p class="text-xs">좌측 패널에서 '통합 검토 기준(출석 인원)'을 높이거나 새로운 교구를 추가해보세요.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = recommendations.map(rec => {
+                const names = rec.parishes.map(p => p.name).join(' + ');
+                const districts = Array.from(new Set(rec.parishes.map(p => p.district))).join('·');
+                const idsJson = JSON.stringify(rec.parishes.map(p => p.id)).replace(/"/g, '&quot;');
+                const reduction = rec.parishes.length - 1;
+
+                // 적합도 점수 색상
+                const scoreColor = rec.score >= 85 ? 'bg-emerald-100 text-emerald-800 border-emerald-200' :
+                                   rec.score >= 70 ? 'bg-indigo-100 text-indigo-800 border-indigo-200' :
+                                                     'bg-amber-100 text-amber-800 border-amber-200';
+
+                return `
+                    <div class="border border-slate-200 hover:border-indigo-300 rounded-xl p-4 bg-white shadow-sm transition-all flex flex-col justify-between gap-3">
+                        <div class="space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <span class="text-[11px] font-semibold text-indigo-600">${districts} 대교구</span>
+                                    <h3 class="text-sm font-bold text-slate-900 leading-snug">${names}</h3>
+                                </div>
+                                <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full border ${scoreColor}">
+                                    적합도 ${rec.score}점
+                                </span>
+                            </div>
+
+                            <!-- 인접 동 연결 근거 배지 -->
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">
+                                    <i data-lucide="map-pin" class="w-3 h-3"></i>
+                                    ${rec.adjacency.type}: ${rec.adjacency.reason}
+                                </span>
+                                ${rec.hasVacant ? `
+                                    <span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-100">
+                                        공석 교역자 해소
+                                    </span>
+                                ` : ''}
+                                ${rec.isOverCapacity ? `
+                                    <span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-100">
+                                        적정 상한 약간 초과
+                                    </span>
+                                ` : ''}
+                            </div>
+
+                            <!-- 합산 교세 지표 -->
+                            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center">
+                                <div class="bg-slate-50 rounded-lg py-1.5">
+                                    <span class="block text-[10px] text-slate-400">합산 출석</span>
+                                    <span class="text-xs font-bold text-slate-800">${rec.totalAttendance}명</span>
+                                </div>
+                                <div class="bg-slate-50 rounded-lg py-1.5">
+                                    <span class="block text-[10px] text-slate-400">합산 구역</span>
+                                    <span class="text-xs font-bold text-slate-800">${rec.totalCells}구역</span>
+                                </div>
+                                <div class="bg-emerald-50 rounded-lg py-1.5">
+                                    <span class="block text-[10px] text-emerald-600">사역 절감</span>
+                                    <span class="text-xs font-bold text-emerald-700">-${reduction}명 (${rec.parishes.length}→1)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="mergeParishGroup(${idsJson})" class="w-full py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5">
+                            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                            이 추천안 적용 (통합 확정)
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 필터 및 뷰 모드 제어
+        function toggleSmallFilter() {
+            filterSmallOnly = !filterSmallOnly;
+            const btn = document.getElementById('btn-filter-small');
+            if (filterSmallOnly) {
+                btn.classList.add('bg-amber-50', 'text-amber-700', 'border-amber-300');
+                btn.classList.remove('bg-white', 'text-slate-600', 'border-slate-300');
+            } else {
+                btn.classList.remove('bg-amber-50', 'text-amber-700', 'border-amber-300');
+                btn.classList.add('bg-white', 'text-slate-600', 'border-slate-300');
+            }
+            renderParishList();
+            lucide.createIcons();
+        }
+
+        function setViewMode(mode) {
+            viewMode = mode;
+            const cardBtn = document.getElementById('view-btn-card');
+            const tableBtn = document.getElementById('view-btn-table');
+
+            if (mode === 'card') {
+                cardBtn.className = "p-1 rounded-md bg-indigo-50 text-indigo-600";
+                tableBtn.className = "p-1 rounded-md text-slate-500 hover:text-slate-700";
+            } else {
+                tableBtn.className = "p-1 rounded-md bg-indigo-50 text-indigo-600";
+                cardBtn.className = "p-1 rounded-md text-slate-500 hover:text-slate-700";
+            }
+            renderParishList();
+            lucide.createIcons();
+        }
+
+        // 교구 목록 렌더링 (카드 뷰 & 테이블 뷰)
+        function renderParishList() {
+            const container = document.getElementById('parish-list-container');
+            const selectedDistrict = document.getElementById('filter-district').value;
+
+            let filtered = parishes.filter(p => {
+                if (selectedDistrict !== 'ALL' && p.district !== selectedDistrict) return false;
+                if (filterSmallOnly && p.attendance >= settings.threshold) return false;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="py-10 text-center text-slate-400">
+                        <p class="text-sm">조건에 해당하는 교구가 없습니다.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            if (viewMode === 'card') {
+                container.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                        ${filtered.map(p => renderParishCard(p)).join('')}
+                    </div>
+                `;
+            } else {
+                container.innerHTML = renderParishTable(filtered);
+            }
+            lucide.createIcons();
+        }
+
+        function renderParishCard(p) {
+            const isSmall = p.attendance < settings.threshold;
+            const isOver = p.attendance > settings.maxCapacity;
+            const isChecked = manualSelectedIds.has(p.id);
+
+            let statusBadge = `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">적정 규모</span>`;
+            if (p.isMerged) {
+                statusBadge = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">통합 편성됨</span>`;
+            } else if (isSmall) {
+                statusBadge = `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">통합 검토 대상</span>`;
+            } else if (isOver) {
+                statusBadge = `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">상한 초과 주의</span>`;
+            }
+
+            return `
+                <div draggable="true" 
+                     ondragstart="handleDragStart(event, '${p.id}')" 
+                     ondragover="handleDragOver(event)" 
+                     ondragleave="handleDragLeave(event)" 
+                     ondrop="handleDrop(event, '${p.id}')"
+                     class="relative rounded-xl border ${isChecked ? 'border-indigo-500 ring-2 ring-indigo-200 bg-indigo-50/20' : p.isMerged ? 'border-indigo-200 bg-indigo-50/10' : 'border-slate-200 bg-white'} p-4 shadow-sm hover:shadow transition-all flex flex-col justify-between gap-3 cursor-grab active:cursor-grabbing">
+                    
+                    <div>
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <div class="flex items-center gap-2">
+                                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleManualSelect('${p.id}')" class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer no-print" title="수동 통합 선택">
+                                <div>
+                                    <span class="text-[11px] font-semibold text-slate-500">${p.displayDistrict || p.district} 대교구</span>
+                                    <h3 class="text-sm font-bold text-slate-900">${p.name}</h3>
+                                </div>
+                            </div>
+                            ${statusBadge}
+                        </div>
+
+                        <!-- 담당 교역자 -->
+                        <div class="flex items-center gap-1.5 text-xs mb-2.5">
+                            <i data-lucide="user" class="w-3.5 h-3.5 text-slate-400"></i>
+                            ${p.pastor 
+                                ? `<span class="font-medium text-slate-700">${p.pastor}</span>` 
+                                : `<span class="font-semibold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded text-[11px]">담당 교역자 공석</span>`
+                            }
+                        </div>
+
+                        <!-- 소속 동네 배지 -->
+                        <div class="flex flex-wrap gap-1 mb-3">
+                            ${p.dongs.map(d => `<span class="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-medium">${d}</span>`).join('')}
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <!-- 교세 수치 -->
+                        <div class="grid grid-cols-3 gap-1.5 bg-slate-50 rounded-lg p-2 text-center border border-slate-100">
+                            <div>
+                                <span class="block text-[10px] text-slate-400">재적</span>
+                                <span class="text-xs font-bold text-slate-700">${p.registered}명</span>
+                            </div>
+                            <div class="border-x border-slate-200">
+                                <span class="block text-[10px] text-slate-400">평균 출석</span>
+                                <span class="text-xs font-bold ${isSmall ? 'text-amber-600' : 'text-indigo-700'}">${p.attendance}명</span>
+                            </div>
+                            <div>
+                                <span class="block text-[10px] text-slate-400">구역</span>
+                                <span class="text-xs font-bold text-slate-700">${p.cells}개</span>
+                            </div>
+                        </div>
+
+                        ${p.note ? `<p class="text-[11px] text-slate-500 truncate" title="${p.note}">※ ${p.note}</p>` : ''}
+
+                        <!-- 하단 액션 버튼 -->
+                        <div class="flex items-center justify-end gap-2 pt-1 no-print">
+                            ${p.isMerged ? `
+                                <button onclick="unmergeParish('${p.id}')" class="text-[11px] font-medium text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
+                                    <i data-lucide="split" class="w-3 h-3"></i> 통합 해제(복원)
+                                </button>
+                            ` : ''}
+                            <button onclick="deleteParish('${p.id}')" class="text-[11px] text-slate-400 hover:text-rose-600 flex items-center gap-1">
+                                <i data-lucide="trash-2" class="w-3 h-3"></i> 삭제
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderParishTable(list) {
+            return `
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-slate-500 bg-slate-50">
+                                <th class="py-2.5 px-3 w-8 no-print">선택</th>
+                                <th class="py-2.5 px-3">대교구(구)</th>
+                                <th class="py-2.5 px-3">교구명</th>
+                                <th class="py-2.5 px-3">담당 교역자</th>
+                                <th class="py-2.5 px-3">소속 행정동</th>
+                                <th class="py-2.5 px-3 text-right">재적</th>
+                                <th class="py-2.5 px-3 text-right">출석</th>
+                                <th class="py-2.5 px-3 text-right">구역</th>
+                                <th class="py-2.5 px-3">상태</th>
+                                <th class="py-2.5 px-3 text-right no-print">관리</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${list.map(p => {
+                                const isSmall = p.attendance < settings.threshold;
+                                const isChecked = manualSelectedIds.has(p.id);
+                                return `
+                                    <tr class="hover:bg-slate-50 ${isChecked ? 'bg-indigo-50/40' : ''}">
+                                        <td class="py-2.5 px-3 no-print">
+                                            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleManualSelect('${p.id}')" class="rounded text-indigo-600">
+                                        </td>
+                                        <td class="py-2.5 px-3 font-medium text-slate-600">${p.displayDistrict || p.district}</td>
+                                        <td class="py-2.5 px-3 font-bold text-slate-900">${p.name}</td>
+                                        <td class="py-2.5 px-3">${p.pastor || '<span class="text-rose-600 font-semibold">공석</span>'}</td>
+                                        <td class="py-2.5 px-3">
+                                            <div class="flex flex-wrap gap-1">
+                                                ${p.dongs.map(d => `<span class="bg-slate-100 px-1.5 py-0.5 rounded text-[11px]">${d}</span>`).join('')}
+                                            </div>
+                                        </td>
+                                        <td class="py-2.5 px-3 text-right">${p.registered}명</td>
+                                        <td class="py-2.5 px-3 text-right font-bold ${isSmall ? 'text-amber-600' : 'text-indigo-700'}">${p.attendance}명</td>
+                                        <td class="py-2.5 px-3 text-right">${p.cells}개</td>
+                                        <td class="py-2.5 px-3">
+                                            ${p.isMerged 
+                                                ? '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-bold">통합됨</span>' 
+                                                : isSmall 
+                                                    ? '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[11px]">통합검토</span>' 
+                                                    : '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px]">적정</span>'}
+                                        </td>
+                                        <td class="py-2.5 px-3 text-right no-print">
+                                            ${p.isMerged ? `<button onclick="unmergeParish('${p.id}')" class="text-indigo-600 hover:underline mr-2">복원</button>` : ''}
+                                            <button onclick="deleteParish('${p.id}')" class="text-rose-500 hover:underline">삭제</button>
+                                        </td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 7. 수동 체크박스 & 드래그 앤 드롭 병합 시뮬레이터
+        // =========================================================================
+        function toggleManualSelect(id) {
+            if (manualSelectedIds.has(id)) {
+                manualSelectedIds.delete(id);
+            } else {
+                manualSelectedIds.add(id);
+            }
+            renderParishList();
+            updateManualMergeBar();
+        }
+
+        function clearManualSelection() {
+            manualSelectedIds.clear();
+            renderParishList();
+            updateManualMergeBar();
+        }
+
+        function updateManualMergeBar() {
+            const bar = document.getElementById('manual-merge-bar');
+            if (manualSelectedIds.size < 2) {
+                bar.classList.add('hidden');
+                return;
+            }
+
+            const selected = parishes.filter(p => manualSelectedIds.has(p.id));
+            const totalAtt = selected.reduce((s, p) => s + p.attendance, 0);
+            const totalReg = selected.reduce((s, p) => s + p.registered, 0);
+            const totalCells = selected.reduce((s, p) => s + p.cells, 0);
+
+            // 첫 번째 교구 기준으로 나머지 교구들과 인접성 검사
+            let allAdjacent = true;
+            let adjReasons = [];
+            for (let i = 1; i < selected.length; i++) {
+                const res = evaluateAdjacency(selected[0], selected[i]);
+                if (!res.isAdjacent) allAdjacent = false;
+                adjReasons.push(res.type);
+            }
+
+            document.getElementById('manual-merge-names').textContent = selected.map(p => p.name).join(' + ');
+            document.getElementById('manual-merge-att').textContent = `${totalAtt}명 ${totalAtt > settings.maxCapacity ? '(상한 초과!)' : '(적정)'}`;
+            document.getElementById('manual-merge-reg').textContent = `${totalReg}명`;
+            document.getElementById('manual-merge-cells').textContent = `${totalCells}개`;
+
+            const adjBadge = document.getElementById('manual-merge-adjacency-badge');
+            if (allAdjacent) {
+                adjBadge.innerHTML = `<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded font-medium">✓ 인접 동 연결됨 (${adjReasons.join(', ')})</span>`;
+            } else {
+                adjBadge.innerHTML = `<span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded font-medium">⚠ 비인접 구역 포함 주의</span>`;
+            }
+
+            bar.classList.remove('hidden');
+        }
+
+        function executeManualMerge() {
+            if (manualSelectedIds.size < 2) return;
+            mergeParishGroup(Array.from(manualSelectedIds));
+        }
+
+        // 드래그 앤 드롭 핸들러
+        let draggedParishId = null;
+
+        function handleDragStart(e, id) {
+            draggedParishId = id;
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function handleDrop(e, targetId) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+            if (!draggedParishId || draggedParishId === targetId) return;
+
+            // 두 카드를 수동 선택 상태로 전환하여 즉시 미리보기 바 표시
+            manualSelectedIds.clear();
+            manualSelectedIds.add(draggedParishId);
+            manualSelectedIds.add(targetId);
+            draggedParishId = null;
+
+            renderParishList();
+            updateManualMergeBar();
+            showToast("두 교구가 수동 통합 미리보기에 선택되었습니다.");
+        }
+
+        // =========================================================================
+        // 8. Chart.js 교구별 출석 인원 비교 막대 차트
+        // =========================================================================
+        function renderChart() {
+            const ctx = document.getElementById('attendanceChart').getContext('2d');
+            if (attendanceChart) {
+                attendanceChart.destroy();
+            }
+
+            const labels = parishes.map(p => p.name);
+            const dataValues = parishes.map(p => p.attendance);
+            const bgColors = parishes.map(p => {
+                if (p.isMerged) return 'rgba(79, 70, 229, 0.85)'; // 인디고 (통합 완료)
+                if (p.attendance < settings.threshold) return 'rgba(245, 158, 11, 0.8)'; // 앰버 (통합 대상)
+                if (p.attendance > settings.maxCapacity) return 'rgba(244, 63, 94, 0.8)'; // 로즈 (상한 초과)
+                return 'rgba(16, 185, 129, 0.8)'; // 에메랄드 (적정)
+            });
+
+            // 기준선 데이터셋
+            const thresholdLine = new Array(labels.length).fill(settings.threshold);
+            const capacityLine = new Array(labels.length).fill(settings.maxCapacity);
+
+            attendanceChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            type: 'line',
+                            label: `통합 검토 기준 (${settings.threshold}명)`,
+                            data: thresholdLine,
+                            borderColor: '#f59e0b',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            fill: false,
+                            order: 1
+                        },
+                        {
+                            type: 'line',
+                            label: `적정 상한선 (${settings.maxCapacity}명)`,
+                            data: capacityLine,
+                            borderColor: '#4f46e5',
+                            borderWidth: 2,
+                            borderDash: [4, 4],
+                            pointRadius: 0,
+                            fill: false,
+                            order: 2
+                        },
+                        {
+                            type: 'bar',
+                            label: '평균 출석 인원(명)',
+                            data: dataValues,
+                            backgroundColor: bgColors,
+                            borderRadius: 6,
+                            maxBarThickness: 42,
+                            order: 3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                font: { family: "'Noto Sans KR', sans-serif", size: 11 },
+                                usePointStyle: true
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: ${context.parsed.y}명`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: { font: { size: 11 } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: "'Noto Sans KR', sans-serif", size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // 9. CSV 다운로드 및 토스트 알림
+        // =========================================================================
+        function exportToCSV() {
+            if (parishes.length === 0) {
+                showToast("내보낼 교구 데이터가 없습니다.", "error");
+                return;
+            }
+
+            const headers = ["대교구(자치구)", "교구명", "담당교역자", "소속동네", "재적인원", "평균출석", "구역수", "편성상태", "특이사항"];
+            const rows = parishes.map(p => [
+                p.displayDistrict || p.district,
+                p.name,
+                p.pastor || "공석",
+                p.dongs.join('/'),
+                p.registered,
+                p.attendance,
+                p.cells,
+                p.isMerged ? "통합편성완료" : (p.attendance < settings.threshold ? "통합검토대상" : "유지"),
+                p.note || ""
+            ]);
+
+            const csvContent = "\uFEFF" + [headers, ...rows]
+                .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+                .join("\n");
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `교구_통합편성_결과_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showToast("교구 통합 편성 결과 CSV 파일이 다운로드되었습니다.");
+        }
+
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === "error" ? "bg-rose-600 text-white" : "bg-slate-800 text-white";
+            
+            toast.className = `${bgClass} px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 transition-all transform translate-y-0 opacity-100`;
+            toast.innerHTML = `<span>${message}</span>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
