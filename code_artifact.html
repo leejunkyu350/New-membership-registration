@@ -82,14 +82,14 @@
                 <div>
                     <h1 class="text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
                         교구 통합 편성 시뮬레이터
-                        <span class="text-xs font-medium bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-100">서울 대교구·인접동 분석</span>
+                        <span class="text-xs font-medium bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-100">13개 대교구·인접동 분석</span>
                     </h1>
-                    <p class="text-xs text-slate-500 hidden sm:block">교세 데이터 및 행정동 지리적 인접성 기반 목회 사역 최적화 도구</p>
+                    <p class="text-xs text-slate-500 hidden sm:block">정착 성도 규모(최대 2,300명대) 및 행정동 지리적 인접성 기반 사역 최적화 도구</p>
                 </div>
             </div>
 
             <div class="flex items-center gap-2">
-                <button onclick="loadSampleData()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 transition-colors" title="강남·서초·마포·용산 샘플 데이터 불러오기">
+                <button onclick="loadSampleData()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 transition-colors" title="13개 대교구 현실 교세 샘플 데이터 불러오기">
                     <i data-lucide="database" class="w-3.5 h-3.5"></i>
                     <span>샘플 데이터</span>
                 </button>
@@ -125,14 +125,14 @@
         <section class="grid grid-cols-2 lg:grid-cols-5 gap-4">
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                 <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
-                    <span>현재 총 교구 수</span>
+                    <span>현재 총 소교구 수</span>
                     <i data-lucide="layers" class="w-4 h-4 text-slate-400"></i>
                 </div>
                 <div class="flex items-baseline gap-2">
                     <span id="kpi-total-parishes" class="text-2xl font-bold text-slate-900">0</span>
-                    <span class="text-xs text-slate-500">개 교구</span>
+                    <span class="text-xs text-slate-500">개 소교구</span>
                 </div>
-                <p id="kpi-district-count" class="text-[11px] text-slate-400 mt-1">0개 대교구(자치구) 분포</p>
+                <p id="kpi-district-count" class="text-[11px] text-slate-400 mt-1">13개 대교구 중 0개 분포</p>
             </div>
 
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
@@ -144,7 +144,7 @@
                     <span id="kpi-small-parishes" class="text-2xl font-bold text-amber-600">0</span>
                     <span class="text-xs text-slate-500">개 교구</span>
                 </div>
-                <p id="kpi-threshold-label" class="text-[11px] text-slate-400 mt-1">출석 80명 미만 기준</p>
+                <p id="kpi-threshold-label" class="text-[11px] text-slate-400 mt-1">정착 성도 700명 미만 기준</p>
             </div>
 
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
@@ -174,7 +174,7 @@
 
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm col-span-2 lg:col-span-1">
                 <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
-                    <span>교구당 평균 출석</span>
+                    <span>교구당 평균 정착 성도</span>
                     <i data-lucide="trending-up" class="w-4 h-4 text-blue-500"></i>
                 </div>
                 <div class="flex items-baseline gap-2">
@@ -182,7 +182,7 @@
                     <span class="text-xs text-slate-500">명</span>
                     <span id="kpi-projected-avg" class="text-xs font-semibold text-blue-600">→ 0명</span>
                 </div>
-                <p id="kpi-total-attendance" class="text-[11px] text-slate-400 mt-1">전체 출석 0명 / 재적 0명</p>
+                <p id="kpi-total-attendance" class="text-[11px] text-slate-400 mt-1">총 정착 0명 (최대 0명)</p>
             </div>
         </section>
 
@@ -203,19 +203,19 @@
                     </div>
                     
                     <form id="parish-form" onsubmit="handleAddParish(event)" class="p-5 space-y-4">
-                        <!-- 대교구(서울 자치구) 선택 -->
+                        <!-- 대교구 선택 -->
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">대교구 (서울 자치구) <span class="text-rose-500">*</span></label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">대교구 선택 (13개 권역) <span class="text-rose-500">*</span></label>
                             <select id="input-district" onchange="updateDongOptions()" required class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white">
-                                <!-- JS에서 서울 25개구 채움 -->
+                                <!-- JS에서 13개 지정 대교구 채움 -->
                             </select>
                         </div>
 
                         <!-- 교구명 & 담당 교역자 -->
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">교구명 <span class="text-rose-500">*</span></label>
-                                <input type="text" id="input-name" placeholder="예: 역삼1교구" required class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">소교구명 <span class="text-rose-500">*</span></label>
+                                <input type="text" id="input-name" placeholder="예: 화곡1교구" required class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">담당 교역자</label>
@@ -226,47 +226,47 @@
                         <!-- 소속 동네(동) 다중 선택 -->
                         <div>
                             <div class="flex items-center justify-between mb-1">
-                                <label class="block text-xs font-semibold text-slate-700">소속 행정동/법정동 <span class="text-rose-500">*</span></label>
+                                <label class="block text-xs font-semibold text-slate-700">소속 동네 / 행정동 <span class="text-rose-500">*</span></label>
                                 <span id="selected-dong-count" class="text-[11px] font-medium text-indigo-600">0개 선택됨</span>
                             </div>
                             
-                            <!-- 선택한 구의 주요 동 체크박스 그리드 -->
+                            <!-- 선택한 대교구의 주요 동 체크박스 그리드 -->
                             <div id="dong-checkbox-list" class="max-h-36 overflow-y-auto p-2.5 bg-slate-50 rounded-lg border border-slate-200 grid grid-cols-3 gap-1.5 text-xs">
                                 <!-- JS로 동 목록 렌더링 -->
                             </div>
 
-                            <!-- 직접 동 추가 입력 -->
+                            <!-- 직접 동/지역 추가 입력 -->
                             <div class="flex gap-1.5 mt-2">
-                                <input type="text" id="custom-dong-input" placeholder="기타 동 직접 입력 (예: 역삼동)" class="flex-1 rounded-lg border-slate-300 border px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-indigo-500">
+                                <input type="text" id="custom-dong-input" placeholder="동/지역 직접 입력 (예: 부천 중동, 염창동)" class="flex-1 rounded-lg border-slate-300 border px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-indigo-500">
                                 <button type="button" onclick="addCustomDong()" class="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-medium transition-colors">추가</button>
                             </div>
                         </div>
 
-                        <!-- 교세 데이터 (재적, 평균 출석, 구역 수) -->
+                        <!-- 교세 데이터 (정착 성도, 세대수, 구역 수) -->
                         <div class="grid grid-cols-3 gap-2.5">
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">재적 인원 <span class="text-rose-500">*</span></label>
-                                <input type="number" id="input-registered" min="1" placeholder="120" required class="w-full rounded-lg border-slate-300 border px-2.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">정착 성도(명) <span class="text-rose-500">*</span></label>
+                                <input type="number" id="input-attendance" min="1" max="5000" placeholder="450" required class="w-full rounded-lg border-slate-300 border px-2.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500">
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">평균 출석 <span class="text-rose-500">*</span></label>
-                                <input type="number" id="input-attendance" min="1" placeholder="65" required class="w-full rounded-lg border-slate-300 border px-2.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">세대 수</label>
+                                <input type="number" id="input-registered" min="1" placeholder="280" class="w-full rounded-lg border-slate-300 border px-2.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500">
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">구역(순) 수 <span class="text-rose-500">*</span></label>
-                                <input type="number" id="input-cells" min="1" placeholder="8" required class="w-full rounded-lg border-slate-300 border px-2.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500">
+                                <input type="number" id="input-cells" min="1" placeholder="18" required class="w-full rounded-lg border-slate-300 border px-2.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500">
                             </div>
                         </div>
 
                         <!-- 특이사항 / 심방 난이도 -->
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">특이사항 / 심방 여건 (선택)</label>
-                            <input type="text" id="input-note" placeholder="예: 노령층 비율 높음, 대단지 아파트 밀집 등" class="w-full rounded-lg border-slate-300 border px-3 py-1.5 text-xs focus:ring-2 focus:ring-indigo-500">
+                            <input type="text" id="input-note" placeholder="예: 대단지 아파트 밀집, 초장년·청년 다수 등" class="w-full rounded-lg border-slate-300 border px-3 py-1.5 text-xs focus:ring-2 focus:ring-indigo-500">
                         </div>
 
                         <button type="submit" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-lg shadow-sm transition-colors flex items-center justify-center gap-2">
                             <i data-lucide="plus" class="w-4 h-4"></i>
-                            교구 목록에 추가
+                            소교구 목록에 추가
                         </button>
                     </form>
                 </div>
@@ -284,28 +284,28 @@
                         <!-- 통합 대상 임계값 -->
                         <div>
                             <div class="flex justify-between text-xs font-semibold mb-1">
-                                <span class="text-slate-700">통합 검토 기준 (출석 인원 미만)</span>
-                                <span id="val-threshold" class="text-indigo-600 font-bold">80명 미만</span>
+                                <span class="text-slate-700">통합 검토 기준 (정착 성도 미만)</span>
+                                <span id="val-threshold" class="text-indigo-600 font-bold">700명 미만</span>
                             </div>
-                            <input type="range" id="setting-threshold" min="30" max="150" step="5" value="80" oninput="updateSimulationSettings()" class="w-full accent-indigo-600 cursor-pointer">
+                            <input type="range" id="setting-threshold" min="100" max="2500" step="50" value="700" oninput="updateSimulationSettings()" class="w-full accent-indigo-600 cursor-pointer">
                             <div class="flex justify-between text-[10px] text-slate-400">
-                                <span>30명</span>
-                                <span>80명 (권장)</span>
-                                <span>150명</span>
+                                <span>100명</span>
+                                <span>700명 (권장)</span>
+                                <span>2,500명</span>
                             </div>
                         </div>
 
                         <!-- 통합 후 적정 상한선 -->
                         <div>
                             <div class="flex justify-between text-xs font-semibold mb-1">
-                                <span class="text-slate-700">통합 후 적정 출석 상한선</span>
-                                <span id="val-max-capacity" class="text-indigo-600 font-bold">150명 이하</span>
+                                <span class="text-slate-700">통합 후 적정 정착 성도 상한선</span>
+                                <span id="val-max-capacity" class="text-indigo-600 font-bold">1,500명 이하</span>
                             </div>
-                            <input type="range" id="setting-max-capacity" min="80" max="300" step="10" value="150" oninput="updateSimulationSettings()" class="w-full accent-indigo-600 cursor-pointer">
+                            <input type="range" id="setting-max-capacity" min="400" max="3500" step="100" value="1500" oninput="updateSimulationSettings()" class="w-full accent-indigo-600 cursor-pointer">
                             <div class="flex justify-between text-[10px] text-slate-400">
-                                <span>80명</span>
-                                <span>150명 (1인 사역 적정)</span>
-                                <span>300명</span>
+                                <span>400명</span>
+                                <span>1,500명 (적정)</span>
+                                <span>3,500명 (대형)</span>
                             </div>
                         </div>
 
@@ -327,8 +327,8 @@
                         <div class="pt-2 border-t border-slate-100">
                             <label class="flex items-center justify-between cursor-pointer">
                                 <div>
-                                    <span class="block text-xs font-semibold text-slate-700">인접 자치구 경계 동 통합 허용</span>
-                                    <span class="block text-[11px] text-slate-400">예: 강남구 역삼동 ↔ 서초구 서초동 인접 매칭</span>
+                                    <span class="block text-xs font-semibold text-slate-700">인접 대교구 경계 동 통합 허용</span>
+                                    <span class="block text-[11px] text-slate-400">예: 구로↔양천/광명, 마포↔서대문/용산 인접 매칭</span>
                                 </div>
                                 <div class="relative inline-flex items-center">
                                     <input type="checkbox" id="setting-cross-district" onchange="updateSimulationSettings()" class="sr-only peer" checked>
@@ -341,8 +341,8 @@
                         <div class="pt-2 border-t border-slate-100">
                             <label class="flex items-center justify-between cursor-pointer">
                                 <div>
-                                    <span class="block text-xs font-semibold text-slate-700">초소형 3개 교구 묶음 추천 허용</span>
-                                    <span class="block text-[11px] text-slate-400">출석 40명 미만 교구 3개를 하나로 통합 제안</span>
+                                    <span class="block text-xs font-semibold text-slate-700">소규모 3개 소교구 묶음 추천 허용</span>
+                                    <span class="block text-[11px] text-slate-400">인접한 3개 소규모 교구를 하나로 통합 제안</span>
                                 </div>
                                 <div class="relative inline-flex items-center">
                                     <input type="checkbox" id="setting-allow-triple" onchange="updateSimulationSettings()" class="sr-only peer" checked>
@@ -388,9 +388,9 @@
                                 <span id="manual-merge-names" class="text-sm font-bold text-indigo-200">선택된 교구 없음</span>
                             </div>
                             <div class="flex flex-wrap items-center gap-3 text-xs text-slate-300">
-                                <span>합산 출석: <strong id="manual-merge-att" class="text-white text-sm">0명</strong></span>
+                                <span>합산 정착 성도: <strong id="manual-merge-att" class="text-white text-sm">0명</strong></span>
                                 <span>•</span>
-                                <span>합산 재적: <strong id="manual-merge-reg" class="text-white">0명</strong></span>
+                                <span>합산 세대: <strong id="manual-merge-reg" class="text-white">0세대</strong></span>
                                 <span>•</span>
                                 <span>합산 구역: <strong id="manual-merge-cells" class="text-white">0개</strong></span>
                                 <span>•</span>
@@ -418,9 +418,9 @@
                         </div>
 
                         <div class="flex items-center gap-2 no-print">
-                            <!-- 대교구(구) 필터 -->
+                            <!-- 대교구 필터 -->
                             <select id="filter-district" onchange="renderParishList()" class="rounded-lg border-slate-300 border px-2.5 py-1.5 text-xs bg-white text-slate-700 focus:ring-2 focus:ring-indigo-500">
-                                <option value="ALL">전체 대교구(구) 보기</option>
+                                <option value="ALL">전체 13개 대교구 보기</option>
                             </select>
 
                             <!-- 소규모 교구만 보기 필터 -->
@@ -445,13 +445,12 @@
                         <!-- JS로 카드 또는 테이블 렌더링 -->
                     </div>
                 </div>
-
-                <!-- 4. 통합 전·후 교구별 출석 인원 비교 차트 -->
+                <!-- 4. 통합 전·후 교구별 정착 성도 비교 차트 -->
                 <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden page-break">
                     <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                         <div>
-                            <h2 class="text-sm font-bold text-slate-800">교구별 평균 출석 인원 분포 및 적정 규모 비교</h2>
-                            <p class="text-[11px] text-slate-500">붉은 점선: 통합 검토 기준선 / 파란 점선: 1인 목회자 적정 상한선</p>
+                            <h2 class="text-sm font-bold text-slate-800">소교구별 정착 성도 분포 및 적정 규모 비교</h2>
+                            <p class="text-[11px] text-slate-500">주황 점선: 통합 검토 기준선 / 파란 점선: 1인 목회자 적정 상한선 (최대 2,300명대 대형 교구 포함)</p>
                         </div>
                     </div>
                     <div class="p-5">
@@ -476,11 +475,12 @@
             </div>
             <div class="p-6 space-y-4">
                 <div class="bg-indigo-50 border border-indigo-100 rounded-lg p-3 text-xs text-indigo-800 space-y-1">
-                    <p class="font-semibold">입력 형식 (쉼표 또는 탭으로 구분, 한 줄에 하나의 교구):</p>
-                    <p class="font-mono text-[11px] bg-white px-2 py-1 rounded border border-indigo-200">대교구(구), 교구명, 담당교역자, 소속동(슬래시/구분), 재적인원, 출석인원, 구역수, 특이사항</p>
-                    <p class="text-[11px] text-indigo-600">예시: 강남구, 역삼1교구, 김철수 목사, 역삼1동/역삼2동, 110, 58, 7, 직장인 청년 다수</p>
+                    <p class="font-semibold">입력 형식 (쉼표 또는 탭으로 구분, 한 줄에 하나의 소교구):</p>
+                    <p class="font-mono text-[11px] bg-white px-2 py-1 rounded border border-indigo-200">대교구명, 소교구명, 담당교역자, 소속동(슬래시/구분), 정착성도수, 세대수, 구역수, 특이사항</p>
+                    <p class="text-[11px] text-indigo-600">가능 대교구: 강서, 관악, 구로, 금천, 동작, 마포, 반석, 서대문, 양천, 영등포, 용산, 은평, 종로•중구</p>
+                    <p class="text-[11px] text-indigo-600">예시: 강서, 화곡1교구, 김철수 목사, 화곡1동/화곡본동, 480, 310, 22, 직장인 및 다세대 밀집</p>
                 </div>
-                <textarea id="bulk-textarea" rows="7" placeholder="여기에 엑셀이나 CSV 데이터를 붙여넣으세요..." class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono focus:ring-2 focus:ring-indigo-500"></textarea>
+                <textarea id="bulk-textarea" rows="7" placeholder="여기에 엑셀이나 CSV 데이터를 붙여넣으세요..." class="w-full rounded-xl border-slate-300 p-3 text-xs font-mono focus:ring-2 focus:ring-indigo-500"></textarea>
                 <div class="flex justify-end gap-2">
                     <button onclick="closeBulkModal()" class="px-4 py-2 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">취소</button>
                     <button onclick="processBulkInput()" class="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">데이터 일괄 등록</button>
@@ -511,134 +511,255 @@
     <!-- JavaScript 애플리케이션 로직 -->
     <script>
         // =========================================================================
-        // 1. 서울특별시 25개 자치구 및 주요 행정동·법정동 데이터 + 지리적 인접성 그래프
+        // 1. 지정된 13개 대교구 및 소속 동네(행정동·법정동·수도권) 데이터 + 지리적 인접성 그래프
         // =========================================================================
-        const SEOUL_DISTRICTS = {
-            "강남구": ["신사동", "압구정동", "청담동", "논현1동", "논현2동", "삼성1동", "삼성2동", "대치1동", "대치2동", "대치4동", "역삼1동", "역삼2동", "도곡1동", "도곡2동", "개포1동", "개포2동", "개포4동", "일원본동", "일원1동", "수서동", "세곡동"],
-            "서초구": ["잠원동", "반포본동", "반포1동", "반포2동", "반포3동", "반포4동", "서초1동", "서초2동", "서초3동", "서초4동", "방배본동", "방배1동", "방배2동", "방배3동", "방배4동", "양재1동", "양재2동", "내곡동"],
-            "송파구": ["풍납1동", "풍납2동", "거여1동", "거여2동", "마천1동", "마천2동", "방이1동", "방이2동", "오륜동", "오금동", "송파1동", "송파2동", "석촌동", "삼전동", "가락본동", "가락1동", "가락2동", "문정1동", "문정2동", "장지동", "위례동", "잠실본동", "잠실2동", "잠실3동", "잠실4동", "잠실6동", "잠실7동"],
-            "강동구": ["강일동", "상일동", "명일1동", "명일2동", "고덕1동", "고덕2동", "암사1동", "암사2동", "암사3동", "천호1동", "천호2동", "천호3동", "성내1동", "성내2동", "성내3동", "길동", "둔촌1동", "둔촌2동"],
-            "마포구": ["아현동", "공덕동", "도화동", "용강동", "대흥동", "염리동", "신수동", "서강동", "서교동", "합정동", "망원1동", "망원2동", "연남동", "성산1동", "성산2동", "상암동"],
-            "용산구": ["후암동", "용산2가동", "남영동", "청파동", "원효로1동", "원효로2동", "효창동", "용문동", "한강로동", "이촌1동", "이촌2동", "이태원1동", "이태원2동", "한남동", "서빙고동", "보광동"],
-            "성동구": ["왕십리도선동", "왕십리2동", "마장동", "사근동", "행당1동", "행당2동", "응봉동", "금호1가동", "금호2.3가동", "금호4가동", "옥수동", "성수1가1동", "성수1가2동", "성수2가1동", "성수2가3동", "송정동", "용답동"],
-            "광진구": ["화양동", "군자동", "중곡1동", "중곡2동", "중곡3동", "중곡4동", "능동", "광장동", "자양1동", "자양2동", "자양3동", "자양4동", "구의1동", "구의2동", "구의3동"],
-            "동대문구": ["용신동", "제기동", "전농1동", "전농2동", "답십리1동", "답십리2동", "장안1동", "장안2동", "청량리동", "회기동", "휘경1동", "휘경2동", "이문1동", "이문2동"],
-            "중랑구": ["면목본동", "면목2동", "면목3.8동", "면목4동", "면목5동", "면목7동", "상봉1동", "상봉2동", "중화1동", "중화2동", "묵1동", "묵2동", "망우본동", "망우3동", "신내1동", "신내2동"],
-            "성북구": ["성북동", "삼선동", "동선동", "돈암1동", "돈암2동", "안암동", "보문동", "정릉1동", "정릉2동", "정릉3동", "정릉4동", "길음1동", "길음2동", "종암동", "월곡1동", "월곡2동", "장위1동", "장위2동", "장위3동", "석관동"],
-            "강북구": ["삼양동", "미아동", "송중동", "송천동", "삼각산동", "번1동", "번2동", "번3동", "수유1동", "수유2동", "수유3동", "우이동", "인수동"],
-            "도봉구": ["창1동", "창2동", "창3동", "창4동", "창5동", "도봉1동", "도봉2동", "쌍문1동", "쌍문2동", "쌍문3동", "쌍문4동", "방학1동", "방학2동", "방학3동"],
-            "노원구": ["월계1동", "월계2동", "월계3동", "공릉1동", "공릉2동", "하계1동", "하계2동", "중계본동", "중계1동", "중계2.3동", "중계4동", "상계1동", "상계2동", "상계3.4동", "상계5동", "상계6.7동", "상계8동", "상계9동", "상계10동"],
-            "은평구": ["녹번동", "불광1동", "불광2동", "갈현1동", "갈현2동", "구산동", "대조동", "응암1동", "응암2동", "응암3동", "역촌동", "신사1동", "신사2동", "증산동", "수색동", "진관동"],
-            "서대문구": ["천연동", "북아현동", "충현동", "신촌동", "연희동", "홍제1동", "홍제2동", "홍제3동", "홍은1동", "홍은2동", "남가좌1동", "남가좌2동", "북가좌1동", "북가좌2동"],
-            "종로구": ["청운효자동", "사직동", "삼청동", "부암동", "평창동", "무악동", "교남동", "가회동", "종로1.2.3.4가동", "종로5.6가동", "이화동", "혜화동", "창신1동", "창신2동", "창신3동", "숭인1동", "숭인2동"],
-            "중구": ["소공동", "회현동", "명동", "필동", "장충동", "광희동", "을지로동", "신당동", "다산동", "약수동", "청구동", "신당5동", "동화동", "황학동", "중림동"],
-            "영등포구": ["영등포본동", "영등포동", "여의동", "당산1동", "당산2동", "도림동", "문래동", "양평1동", "양평2동", "신길1동", "신길3동", "신길4동", "신길5동", "신길6동", "신길7동", "대림1동", "대림2동", "대림3동"],
-            "동작구": ["노량진1동", "노량진2동", "상도1동", "상도2동", "상도3동", "상도4동", "흑석동", "사당1동", "사당2동", "사당3동", "사당4동", "사당5동", "대방동", "신대방1동", "신대방2동"],
-            "관악구": ["보라매동", "은천동", "성현동", "중앙동", "청림동", "행운동", "낙성대동", "청룡동", "인헌동", "남현동", "신림동", "신사동", "조원동", "미성동", "난곡동", "난향동", "서원동", "신원동", "서림동", "삼성동", "대학동"],
-            "금천구": ["가산동", "독산1동", "독산2동", "독산3동", "독산4동", "시흥1동", "시흥2동", "시흥3동", "시흥4동", "시흥5동"],
-            "구로구": ["신도림동", "구로1동", "구로2동", "구로3동", "구로4동", "구로5동", "가리봉동", "고척1동", "고척2동", "개봉1동", "개봉2동", "개봉3동", "오류1동", "오류2동", "수궁동", "항동"],
-            "양천구": ["목1동", "목2동", "목3동", "목4동", "목5동", "신월1동", "신월2동", "신월3동", "신월4동", "신월5동", "신월6동", "신월7동", "신정1동", "신정2동", "신정3동", "신정4동", "신정6동", "신정7동"],
-            "강서구": ["염창동", "등촌1동", "등촌2동", "등촌3동", "화곡1동", "화곡2동", "화곡3동", "화곡4동", "화곡본동", "화곡6동", "화곡8동", "가양1동", "가양2동", "가양3동", "발산1동", "우장산동", "공항동", "방화1동", "방화2동", "방화3동"]
+        const CHURCH_DISTRICTS = {
+            "강서": [
+                "염창동", "등촌1동", "등촌2동", "등촌3동", "화곡1동", "화곡2동", "화곡3동", "화곡4동", 
+                "화곡본동", "화곡6동", "화곡8동", "가양1동", "가양2동", "가양3동", "발산1동", "우장산동", 
+                "공항동", "방화1동", "방화2동", "방화3동", "마곡동", "내발산동", "외발산동"
+            ],
+            "관악": [
+                "보라매동", "은천동", "성현동", "중앙동", "청림동", "행운동", "낙성대동", "청룡동", 
+                "인헌동", "남현동", "신림동", "신사동", "조원동", "미성동", "난곡동", "난향동", 
+                "서원동", "신원동", "서림동", "삼성동", "대학동", "봉천동"
+            ],
+            "구로": [
+                "신도림동", "구로1동", "구로2동", "구로3동", "구로4동", "구로5동", "가리봉동", 
+                "고척1동", "고척2동", "개봉1동", "개봉2동", "개봉3동", "오류1동", "오류2동", "수궁동", "항동", "온수동", "천왕동"
+            ],
+            "금천": [
+                "가산동", "독산1동", "독산2동", "독산3동", "독산4동", "시흥1동", "시흥2동", "시흥3동", "시흥4동", "시흥5동"
+            ],
+            "동작": [
+                "노량진1동", "노량진2동", "상도1동", "상도2동", "상도3동", "상도4동", "흑석동", 
+                "사당1동", "사당2동", "사당3동", "사당4동", "사당5동", "대방동", "신대방1동", "신대방2동", "동작동"
+            ],
+            "마포": [
+                "아현동", "공덕동", "도화동", "용강동", "대흥동", "염리동", "신수동", "서강동", 
+                "서교동", "합정동", "망원1동", "망원2동", "연남동", "성산1동", "성산2동", "상암동", "창전동", "동교동"
+            ],
+            "반석": [
+                "부천 상동", "부천 중동", "부천 소사동", "부천 역곡동", "부천 범박동", "부천 옥길동", "부천 원미동", "부천 오정동",
+                "광명 철산동", "광명 하안동", "광명 소하동", "광명 일직동", "광명 광명동",
+                "김포 풍무동", "김포 사우동", "김포 장기동", "김포 운양동", "김포 구래동", "김포 고촌읍",
+                "고양 행신동", "고양 화정동", "고양 삼송동", "고양 덕은동", "고양 향동동", "고양 일산동",
+                "안양 평촌동", "안양 비산동", "안양 석수동", "안양 박달동", "과천 중앙동", "과천 별양동",
+                "인천 부평동", "인천 계양동", "인천 송도동", "성남 분당동", "용인 수지동", "시흥 은계동"
+            ],
+            "서대문": [
+                "천연동", "북아현동", "충현동", "신촌동", "연희동", "홍제1동", "홍제2동", "홍제3동", 
+                "홍은1동", "홍은2동", "남가좌1동", "남가좌2동", "북가좌1동", "북가좌2동", "창천동", "대신동"
+            ],
+            "양천": [
+                "목1동", "목2동", "목3동", "목4동", "목5동", "신월1동", "신월2동", "신월3동", "신월4동", 
+                "신월5동", "신월6동", "신월7동", "신정1동", "신정2동", "신정3동", "신정4동", "신정6동", "신정7동"
+            ],
+            "영등포": [
+                "영등포본동", "영등포동", "여의동", "당산1동", "당산2동", "도림동", "문래동", "양평1동", 
+                "양평2동", "신길1동", "신길3동", "신길4동", "신길5동", "신길6동", "신길7동", "대림1동", "대림2동", "대림3동"
+            ],
+            "용산": [
+                "후암동", "용산2가동", "남영동", "청파동", "원효로1동", "원효로2동", "효창동", "용문동", 
+                "한강로동", "이촌1동", "이촌2동", "이태원1동", "이태원2동", "한남동", "서빙고동", "보광동"
+            ],
+            "은평": [
+                "녹번동", "불광1동", "불광2동", "갈현1동", "갈현2동", "구산동", "대조동", "응암1동", 
+                "응암2동", "응암3동", "역촌동", "신사1동", "신사2동", "증산동", "수색동", "진관동"
+            ],
+            "종로•중구": [
+                "청운효자동", "사직동", "삼청동", "부암동", "평창동", "무악동", "교남동", "가회동", 
+                "종로1·2·3·4가동", "종로5·6가동", "이화동", "혜화동", "창신1동", "창신2동", "창신3동", "숭인1동", "숭인2동",
+                "소공동", "회현동", "명동", "필동", "장충동", "광희동", "을지로동", "신당동", "다산동", "약수동", "청구동", "신당5동", "동화동", "황학동", "중림동"
+            ]
         };
 
-        // 핵심 지리적 인접 동(법정동 기준 정규화 매핑) 그래프 (구 경계 인접 포함)
+        // 지리적 인접 동(법정동·권역 기준 정규화 매핑) 그래프 (13개 대교구 내부 및 대교구 경계 인접 포함)
         const DONG_ADJACENCY_GRAPH = {
-            // 강남권 (강남구 - 서초구 - 송파구)
-            "신사": ["압구정", "논현", "잠원"],
-            "압구정": ["신사", "논현", "청담"],
-            "청담": ["압구정", "논현", "삼성"],
-            "논현": ["신사", "압구정", "청담", "삼성", "역삼", "반포", "서초"],
-            "삼성": ["청담", "논현", "역삼", "대치", "잠실"],
-            "역삼": ["논현", "삼성", "대치", "도곡", "서초", "양재"],
-            "대치": ["삼성", "역삼", "도곡", "개포", "일원", "잠실"],
-            "도곡": ["역삼", "대치", "개포", "양재"],
-            "개포": ["도곡", "대치", "일원", "양재", "내곡"],
-            "일원": ["대치", "개포", "수서"],
-            "수서": ["일원", "세곡", "문정", "장지"],
-            "세곡": ["수서", "내곡"],
-            "잠원": ["신사", "반포"],
-            "반포": ["잠원", "논현", "서초", "방배"],
-            "서초": ["반포", "논현", "역삼", "방배", "양재"],
-            "방배": ["반포", "서초", "사당"],
-            "양재": ["서초", "역삼", "도곡", "개포", "내곡"],
-            "내곡": ["양재", "개포", "세곡"],
-            "잠실": ["삼성", "대치", "삼전", "석촌", "송파", "방이", "풍납"],
-            "삼전": ["잠실", "석촌"],
-            "석촌": ["잠실", "삼전", "송파", "가락"],
-            "송파": ["잠실", "석촌", "방이", "가락"],
-            "방이": ["잠실", "송파", "오금", "풍납", "둔촌"],
-            "풍납": ["잠실", "방이", "천호", "성내"],
-            "가락": ["석촌", "송파", "오금", "문정"],
-            "문정": ["가락", "장지", "수서"],
-            "장지": ["문정", "위례", "수서", "거여"],
+            // 강서 - 양천 - 김포/부천 권역
+            "염창": ["등촌", "목", "가양"],
+            "등촌": ["염창", "화곡", "가양", "목"],
+            "화곡": ["등촌", "우장산", "발산", "신월", "신정", "가양"],
+            "가양": ["염창", "등촌", "화곡", "발산", "마곡", "방화"],
+            "발산": ["가양", "우장산", "화곡", "마곡", "공항"],
+            "우장산": ["화곡", "발산", "마곡"],
+            "마곡": ["가양", "발산", "우장산", "공항", "방화"],
+            "공항": ["마곡", "발산", "방화", "김포 고촌", "부천 오정"],
+            "방화": ["마곡", "가양", "공항", "김포 고촌"],
 
-            // 마포·용산·서대문권
+            // 양천 - 구로 - 영등포 - 부천 권역
+            "목": ["염창", "등촌", "신정", "양평"],
+            "신정": ["목", "화곡", "신월", "구로", "고척", "신도림"],
+            "신월": ["신정", "화곡", "부천 원미", "부천 오정", "부천 상"],
+            "신도림": ["신정", "구로", "문래", "도림"],
+            "구로": ["신도림", "신정", "고척", "가리봉", "대림", "도림", "가산"],
+            "고척": ["신정", "구로", "개봉"],
+            "개봉": ["고척", "오류", "광명 광명", "광명 철산"],
+            "오류": ["개봉", "수궁", "항", "온수", "천왕", "부천 역곡", "부천 옥길", "광명 광명"],
+            "수궁": ["오류", "온수", "부천 역곡"],
+            "항": ["오류", "천왕", "부천 옥길", "부천 범박"],
+            "온수": ["오류", "수궁", "천왕", "부천 역곡"],
+            "천왕": ["오류", "온수", "항", "광명 광명"],
+            "가리봉": ["구로", "가산", "독산", "대림"],
+
+            // 금천 - 관악 - 광명/안양 권역
+            "가산": ["가리봉", "구로", "독산", "광명 철산", "광명 하안"],
+            "독산": ["가산", "가리봉", "시흥", "신림", "광명 하안", "광명 소하"],
+            "시흥": ["독산", "신림", "난곡", "광명 소하", "안양 석수", "안양 박달"],
+
+            // 영등포 - 동작 - 관악 권역
+            "여의": ["당산", "영등포", "신길", "노량진"],
+            "당산": ["여의", "영등포", "양평", "문래"],
+            "영등포": ["여의", "당산", "문래", "도림", "신길"],
+            "양평": ["당산", "문래", "목"],
+            "문래": ["당산", "영등포", "양평", "도림", "신도림"],
+            "도림": ["영등포", "문래", "신도림", "구로", "신길"],
+            "신길": ["여의", "영등포", "도림", "대림", "대방", "보라매"],
+            "대림": ["신길", "구로", "가리봉", "신대방", "보라매"],
+            "대방": ["신길", "노량진", "상도", "신대방", "보라매"],
+            "신대방": ["대방", "대림", "보라매", "신림", "상도"],
+            "노량진": ["여의", "대방", "상도", "흑석"],
+            "상도": ["대방", "노량진", "흑석", "사당", "봉천", "성현", "청룡", "보라매"],
+            "흑석": ["노량진", "상도", "사당", "동작"],
+            "동작": ["흑석", "사당"],
+            "사당": ["흑석", "동작", "상도", "남현", "낙성대", "인헌"],
+            "보라매": ["신길", "대방", "신대방", "상도", "은천", "성현", "신림"],
+            "은천": ["보라매", "성현", "중앙", "청룡", "신림"],
+            "성현": ["상도", "보라매", "은천", "중앙", "청림"],
+            "청림": ["성현", "행운", "봉천"],
+            "행운": ["청림", "중앙", "낙성대", "청룡"],
+            "중앙": ["은천", "성현", "행운", "청룡"],
+            "청룡": ["은천", "중앙", "행운", "낙성대", "신림", "서원"],
+            "낙성대": ["행운", "청룡", "인헌", "사당", "봉천"],
+            "인헌": ["낙성대", "남현", "사당"],
+            "남현": ["인헌", "사당", "과천 중앙"],
+            "신림": ["보라매", "은천", "청룡", "서원", "신원", "조원", "미성", "독산"],
+            "신사": ["조원", "미성", "신대방"],
+            "조원": ["신사", "미성", "신림", "독산"],
+            "미성": ["신사", "조원", "신림", "난곡"],
+            "난곡": ["미성", "난향", "신원", "시흥"],
+            "난향": ["난곡", "대학", "시흥"],
+            "서원": ["청룡", "신림", "신원", "서림"],
+            "신원": ["신림", "서원", "서림", "난곡"],
+            "서림": ["서원", "신원", "삼성", "대학"],
+            "삼성": ["서림", "대학", "신림"],
+            "대학": ["서림", "삼성", "난향"],
+
+            // 마포 - 서대문 - 은평 - 고양 권역
             "아현": ["공덕", "북아현", "충현", "중림"],
             "공덕": ["아현", "도화", "염리", "대흥", "효창", "청파"],
             "도화": ["공덕", "용강", "원효로"],
             "용강": ["도화", "대흥", "신수", "서강"],
-            "대흥": ["공덕", "염리", "신수", "용강", "노고산"],
-            "염리": ["아현", "공덕", "대흥", "신촌"],
+            "대흥": ["공덕", "염리", "신수", "용강", "신촌"],
+            "염리": ["아현", "공덕", "대흥", "신촌", "북아현"],
             "신수": ["대흥", "용강", "서강", "창전"],
-            "서강": ["신수", "용강", "합정", "서교"],
-            "서교": ["서강", "합정", "망원", "연남", "동교"],
+            "창전": ["신수", "서강", "서교", "신촌"],
+            "서강": ["신수", "용강", "합정", "서교", "창전"],
+            "서교": ["서강", "합정", "망원", "연남", "동교", "창전"],
+            "동교": ["서교", "연남", "신촌", "연희"],
             "합정": ["서강", "서교", "망원"],
             "망원": ["합정", "서교", "성산"],
-            "연남": ["서교", "성산", "연희"],
-            "성산": ["망원", "연남", "상암", "연희", "남가좌"],
-            "상암": ["성산", "수색"],
-            "청파": ["공덕", "효창", "남영", "후암"],
+            "연남": ["서교", "동교", "성산", "연희"],
+            "성산": ["망원", "연남", "상암", "연희", "남가좌", "북가좌"],
+            "상암": ["성산", "수색", "고양 덕은", "고양 향동"],
+            "북아현": ["아현", "염리", "충현", "천연", "신촌"],
+            "충현": ["아현", "북아현", "천연", "중림", "교남"],
+            "천연": ["북아현", "충현", "교남", "무악", "홍제"],
+            "신촌": ["대흥", "염리", "창전", "동교", "북아현", "연희", "창천", "대신"],
+            "연희": ["동교", "연남", "성산", "신촌", "홍제", "홍은", "남가좌"],
+            "홍제": ["천연", "무악", "연희", "홍은", "녹번"],
+            "홍은": ["홍제", "연희", "남가좌", "북가좌", "녹번", "응암", "부암", "평창"],
+            "남가좌": ["성산", "연희", "홍은", "북가좌", "응암"],
+            "북가좌": ["성산", "홍은", "남가좌", "응암", "증산", "수색"],
+            "녹번": ["홍제", "홍은", "불광", "응암", "역촌"],
+            "불광": ["녹번", "갈현", "대조", "진관", "평창"],
+            "갈현": ["불광", "구산", "대조", "진관", "고양 삼송"],
+            "구산": ["갈현", "대조", "역촌", "고양 삼송"],
+            "대조": ["불광", "갈현", "구산", "역촌", "녹번"],
+            "역촌": ["녹번", "대조", "구산", "응암", "신사"],
+            "응암": ["녹번", "역촌", "신사", "홍은", "남가좌", "북가좌"],
+            "신사": ["역촌", "응암", "증산", "북가좌"],
+            "증산": ["신사", "수색", "북가좌", "성산"],
+            "수색": ["증산", "상암", "고양 향동", "고양 덕은"],
+            "진관": ["불광", "갈현", "고양 삼송"],
+
+            // 용산 - 종로•중구 통합 대교구 권역
+            "청파": ["공덕", "효창", "남영", "후암", "중림", "회현"],
             "효창": ["공덕", "청파", "원효로", "용문"],
             "원효로": ["도화", "효창", "용문", "한강로"],
             "용문": ["효창", "원효로", "한강로"],
             "한강로": ["원효로", "용문", "남영", "이촌", "이태원"],
-            "남영": ["청파", "한강로", "후암", "용산2가"],
-            "후암": ["청파", "남영", "용산2가"],
+            "남영": ["청파", "한강로", "후암", "용산2가", "회현"],
+            "후암": ["청파", "남영", "용산2가", "회현", "명"],
+            "용산2가": ["남영", "후암", "이태원", "장충"],
             "이촌": ["한강로", "서빙고"],
             "이태원": ["한강로", "용산2가", "한남", "서빙고", "보광"],
-            "한남": ["이태원", "보광", "옥수"],
+            "한남": ["이태원", "보광", "장충", "다산", "약수"],
             "서빙고": ["이촌", "이태원", "보광"],
             "보광": ["서빙고", "이태원", "한남"],
 
-            // 성동·광진·동대문권
-            "왕십리": ["마장", "행당", "황학", "신당"],
-            "행당": ["왕십리", "응봉", "금호", "사근"],
-            "금호": ["행당", "응봉", "옥수", "약수"],
-            "옥수": ["금호", "한남"],
-            "성수": ["응봉", "송정", "화양", "자양"],
-            "화양": ["성수", "군자", "능", "자양"],
-            "자양": ["성수", "화양", "구의"],
-            "구의": ["자양", "능", "광장", "중곡"],
+            // 종로•중구 내부 전체 동 및 상호 인접 매핑
+            "청운효자": ["사직", "삼청", "부암", "평창"],
+            "사직": ["청운효자", "삼청", "무악", "교남", "종로1·2·3·4가", "소공"],
+            "삼청": ["청운효자", "사직", "가회", "종로1·2·3·4가"],
+            "부암": ["청운효자", "평창", "홍은"],
+            "평창": ["청운효자", "부암", "홍은", "불광"],
+            "무악": ["사직", "교남", "천연", "홍제"],
+            "교남": ["사직", "무악", "충현", "천연", "소공", "중림"],
+            "가회": ["삼청", "종로1·2·3·4가", "이화"],
+            "종로1·2·3·4가": ["사직", "삼청", "가회", "종로5·6가", "이화", "소공", "명", "을지로"],
+            "종로5·6가": ["종로1·2·3·4가", "이화", "혜화", "창신", "을지로", "광희"],
+            "이화": ["가회", "종로1·2·3·4가", "종로5·6가", "혜화"],
+            "혜화": ["이화", "종로5·6가", "창신"],
+            "창신": ["종로5·6가", "혜화", "숭인", "황학"],
+            "숭인": ["창신", "황학", "신당"],
+            "소공": ["사직", "교남", "종로1·2·3·4가", "회현", "명", "중림"],
+            "회현": ["소공", "명", "필", "중림", "후암", "남영", "청파"],
+            "명": ["종로1·2·3·4가", "소공", "회현", "필", "을지로", "후암"],
+            "필": ["회현", "명", "을지로", "장충", "광희"],
+            "장충": ["필", "광희", "신당", "다산", "약수", "한남", "용산2가"],
+            "광희": ["종로5·6가", "을지로", "필", "장충", "신당", "황학"],
+            "을지로": ["종로1·2·3·4가", "종로5·6가", "명", "필", "광희"],
+            "신당": ["광희", "장충", "다산", "청구", "신당5", "동화", "황학", "숭인"],
+            "다산": ["장충", "신당", "약수", "청구", "한남"],
+            "약수": ["장충", "다산", "청구", "한남"],
+            "청구": ["신당", "다산", "약수", "신당5", "동화"],
+            "신당5": ["신당", "청구", "동화", "황학"],
+            "동화": ["신당", "청구", "신당5", "황학"],
+            "황학": ["창신", "숭인", "광희", "신당", "신당5", "동화"],
+            "중림": ["아현", "충현", "교남", "소공", "회현", "청파"],
 
-            // 영등포·동작·관악·양천·강서권
-            "여의": ["당산", "영등포", "신길", "노량진"],
-            "당산": ["여의", "영등포", "양평", "문래"],
-            "영등포": ["여의", "당산", "문래", "도림", "신길"],
-            "문래": ["당산", "영등포", "양평", "도림", "신도림"],
-            "신길": ["여의", "영등포", "도림", "대림", "대방"],
-            "대방": ["신길", "노량진", "상도", "신대방"],
-            "노량진": ["여의", "대방", "상도", "흑석"],
-            "상도": ["대방", "노량진", "흑석", "사당", "봉천", "신대방"],
-            "흑석": ["노량진", "상도", "사당", "반포"],
-            "사당": ["흑석", "상도", "방배", "남현", "낙성대"],
-            "목": ["양평", "신정", "염창", "등촌"],
-            "신정": ["목", "신월", "구로", "고척"],
-            "신월": ["신정", "화곡"],
-            "화곡": ["신월", "우장산", "발산", "등촌"],
-            "등촌": ["목", "염창", "화곡", "가양"],
-
-            // 노원·도봉·강북·성북권
-            "상계": ["중계", "창", "방학"],
-            "중계": ["상계", "하계", "월계"],
-            "하계": ["중계", "공릉", "월계"],
-            "공릉": ["하계", "월계", "묵"],
-            "월계": ["중계", "하계", "공릉", "장위", "석관"],
-            "창": ["상계", "쌍문", "방학", "번"],
-            "쌍문": ["창", "방학", "우이", "수유"],
-            "방학": ["창", "쌍문", "도봉", "상계"],
-            "수유": ["쌍문", "우이", "인수", "번", "미아"],
-            "미아": ["수유", "번", "송중", "송천", "삼양", "길음"],
-            "길음": ["미아", "정릉", "돈암", "종암"]
+            // 반석 (서울 외부 수도권) 권역 간 인접 매핑
+            "부천 상": ["부천 중", "부천 원미", "인천 부평", "신월"],
+            "부천 중": ["부천 상", "부천 원미", "부천 소사", "부천 오정"],
+            "부천 원미": ["부천 상", "부천 중", "부천 소사", "부천 오정", "신월"],
+            "부천 오정": ["부천 중", "부천 원미", "신월", "공항", "김포 고촌"],
+            "부천 소사": ["부천 중", "부천 원미", "부천 역곡", "부천 범박"],
+            "부천 역곡": ["부천 소사", "부천 범박", "부천 옥길", "오류", "수궁", "온수"],
+            "부천 범박": ["부천 소사", "부천 역곡", "부천 옥길", "항"],
+            "부천 옥길": ["부천 역곡", "부천 범박", "항", "오류", "광명 광명"],
+            "광명 광명": ["광명 철산", "부천 옥길", "오류", "개봉", "천왕"],
+            "광명 철산": ["광명 광명", "광명 하안", "개봉", "가산"],
+            "광명 하안": ["광명 철산", "광명 소하", "가산", "독산"],
+            "광명 소하": ["광명 하안", "광명 일직", "독산", "시흥"],
+            "광명 일직": ["광명 소하", "안양 석수", "시흥 은계"],
+            "김포 고촌": ["김포 풍무", "김포 사우", "공항", "방화", "부천 오정"],
+            "김포 풍무": ["김포 고촌", "김포 사우", "인천 계양"],
+            "김포 사우": ["김포 고촌", "김포 풍무", "김포 장기"],
+            "김포 장기": ["김포 사우", "김포 운양", "김포 구래"],
+            "김포 운양": ["김포 장기", "김포 구래"],
+            "김포 구래": ["김포 장기", "김포 운양"],
+            "고양 덕은": ["고양 향동", "고양 행신", "상암", "수색"],
+            "고양 향동": ["고양 덕은", "고양 행신", "고양 화정", "상암", "수색"],
+            "고양 행신": ["고양 덕은", "고양 향동", "고양 화정"],
+            "고양 화정": ["고양 행신", "고양 향동", "고양 삼송", "고양 일산"],
+            "고양 삼송": ["고양 화정", "진관", "갈현", "구산"],
+            "안양 석수": ["안양 박달", "안양 비산", "시흥", "광명 일직"],
+            "안양 박달": ["안양 석수", "시흥"],
+            "안양 비산": ["안양 석수", "안양 평촌", "과천 중앙"],
+            "안양 평촌": ["안양 비산", "과천 별양"],
+            "과천 중앙": ["과천 별양", "남현", "안양 비산"],
+            "과천 별양": ["과천 중앙", "안양 평촌"]
         };
 
         // =========================================================================
@@ -652,11 +773,11 @@
         let attendanceChart = null;
 
         let settings = {
-            threshold: 80,      // 통합 검토 기준 출석 인원 (미만)
-            maxCapacity: 150,   // 통합 후 적정 상한선
-            adjacencyWeight: 60,// 인접성 가중치 (%)
-            crossDistrict: true,// 인접 자치구 경계 동 허용
-            allowTriple: true   // 3개 교구 묶음 추천 허용
+            threshold: 700,      // 통합 검토 기준 정착 성도 수 (미만)
+            maxCapacity: 1500,   // 통합 후 적정 상한선
+            adjacencyWeight: 60, // 인접성 가중치 (%)
+            crossDistrict: true, // 인접 대교구 경계 동 허용
+            allowTriple: true    // 3개 교구 묶음 추천 허용
         };
 
         // =========================================================================
@@ -666,7 +787,7 @@
             initDistrictSelects();
             loadFromLocalStorage();
             
-            // 처음 접속 시 데이터가 없으면 샘플 데이터 자동 로드
+            // 처음 접속 시 데이터가 없으면 13개 대교구 샘플 데이터 자동 로드
             if (parishes.length === 0) {
                 loadSampleData(true);
             } else {
@@ -680,31 +801,33 @@
             lucide.createIcons();
         });
 
-        // 서울 25개 자치구 드롭다운 초기화
+        // 지정된 13개 대교구 드롭다운 초기화
         function initDistrictSelects() {
             const inputDistrict = document.getElementById('input-district');
             const filterDistrict = document.getElementById('filter-district');
-            const districts = Object.keys(SEOUL_DISTRICTS);
+            const districts = Object.keys(CHURCH_DISTRICTS);
 
             districts.forEach(gu => {
+                const labelText = gu === "반석" ? "반석 대교구 (서울 외부지역)" : `${gu} 대교구`;
+                
                 const opt1 = document.createElement('option');
                 opt1.value = gu;
-                opt1.textContent = `${gu} 대교구`;
+                opt1.textContent = labelText;
                 inputDistrict.appendChild(opt1);
 
                 const opt2 = document.createElement('option');
                 opt2.value = gu;
-                opt2.textContent = `${gu} 대교구`;
+                opt2.textContent = labelText;
                 filterDistrict.appendChild(opt2);
             });
 
             updateDongOptions();
         }
 
-        // 선택된 자치구에 따른 행정동 체크박스 목록 업데이트
+        // 선택된 대교구에 따른 동/지역 체크박스 목록 업데이트
         function updateDongOptions() {
             const gu = document.getElementById('input-district').value;
-            const dongs = SEOUL_DISTRICTS[gu] || [];
+            const dongs = CHURCH_DISTRICTS[gu] || [];
             const container = document.getElementById('dong-checkbox-list');
             
             selectedDongSet.clear();
@@ -717,13 +840,171 @@
                 </label>
             `).join('');
         }
+        // 동 이름 정규화 (예: "화곡1동", "화곡본동" -> "화곡", "부천 상동" -> "부천 상")
+        function normalizeDongName(dongName) {
+            return dongName
+                .replace(/제?[0-9\.]+가?동$/, '')
+                .replace(/본동$/, '')
+                .replace(/동$/, '')
+                .trim();
+        }
 
-        function toggleDongSelection(dong, isChecked) {
-            if (isChecked) {
-                selectedDongSet.add(dong);
-            } else {
-                selectedDongSet.delete(dong);
+        // 두 소교구 간의 지리적 인접성 분석 엔진
+        function evaluateAdjacency(parishA, parishB) {
+            const sameDistrict = parishA.district === parishB.district;
+            
+            // 1. 동일 행정동/지역 포함 여부 확인
+            const exactSameDongs = parishA.dongs.filter(d => parishB.dongs.includes(d));
+            if (exactSameDongs.length > 0) {
+                return {
+                    level: 1,
+                    score: 100,
+                    type: "동일 동 공유",
+                    reason: `${exactSameDongs.join(', ')} 생활권 중첩`,
+                    isAdjacent: true
+                };
             }
+
+            // 2. 정규화된 법정동/권역 기준 동일/직접 인접 여부 확인
+            const normA = parishA.dongs.map(d => ({ raw: d, norm: normalizeDongName(d) }));
+            const normB = parishB.dongs.map(d => ({ raw: d, norm: normalizeDongName(d) }));
+
+            // 같은 법정동 내 분동 관계 (예: 화곡1동 <-> 화곡2동)
+            for (const a of normA) {
+                for (const b of normB) {
+                    if (a.norm === b.norm && a.norm !== '') {
+                        return {
+                            level: 1,
+                            score: 98,
+                            type: "인접 분동(직접 인접)",
+                            reason: `${a.raw} ↔ ${b.raw} 동일 생활권`,
+                            isAdjacent: true
+                        };
+                    }
+                }
+            }
+
+            // 인접 그래프(1차 직접 인접) 확인
+            for (const a of normA) {
+                const neighbors = DONG_ADJACENCY_GRAPH[a.norm] || [];
+                for (const b of normB) {
+                    if (neighbors.includes(b.norm)) {
+                        const label = sameDistrict ? "직접 인접 동" : "대교구 경계 인접 동";
+                        return {
+                            level: 1,
+                            score: sameDistrict ? 92 : 82,
+                            type: label,
+                            reason: `${a.raw} ↔ ${b.raw} 지리적 인접`,
+                            isAdjacent: true
+                        };
+                    }
+                }
+            }
+
+            // 3. 1단계 건너 인접(2차 근접) 확인
+            for (const a of normA) {
+                const neighbors1 = DONG_ADJACENCY_GRAPH[a.norm] || [];
+                for (const mid of neighbors1) {
+                    const neighbors2 = DONG_ADJACENCY_GRAPH[mid] || [];
+                    for (const b of normB) {
+                        if (neighbors2.includes(b.norm)) {
+                            return {
+                                level: 2,
+                                score: sameDistrict ? 72 : 55,
+                                type: "1단계 근접 동",
+                                reason: `${a.raw} - (${mid} 경유) - ${b.raw}`,
+                                isAdjacent: true
+                            };
+                        }
+                    }
+                }
+            }
+
+            // 4. 반석(서울 외부) 대교구 내 동일 시/구 prefix 인접 보정 (예: "부천 OO" <-> "부천 XX")
+            if (sameDistrict && parishA.district === "반석") {
+                const cityA = parishA.dongs.map(d => d.split(' ')[0]);
+                const cityB = parishB.dongs.map(d => d.split(' ')[0]);
+                const sharedCity = cityA.find(c => cityB.includes(c));
+                if (sharedCity) {
+                    return {
+                        level: 2,
+                        score: 76,
+                        type: `반석 동일 시권역(${sharedCity})`,
+                        reason: `${sharedCity} 권역 내 인접 생활권`,
+                        isAdjacent: true
+                    };
+                }
+            }
+
+            // 5. 같은 대교구 내 일반 교구
+            if (sameDistrict) {
+                return {
+                    level: 3,
+                    score: 50,
+                    type: "동일 대교구 내",
+                    reason: `같은 ${parishA.district} 대교구 소속`,
+                    isAdjacent: false
+                };
+            }
+
+            // 6. 타 대교구 비인접
+            return {
+                level: 4,
+                score: 10,
+                type: "비인접(타 대교구)",
+                reason: `${parishA.district} ↔ ${parishB.district} 원거리`,
+                isAdjacent: false
+            };
+        }
+
+        // =========================================================================
+        // 4. 데이터 CRUD 및 샘플/일괄 처리
+        // =========================================================================
+        function handleAddParish(e) {
+            e.preventDefault();
+            if (selectedDongSet.size === 0) {
+                showToast("소속 동네/행정동을 최소 1개 이상 선택해주세요.", "error");
+                return;
+            }
+
+            const district = document.getElementById('input-district').value;
+            const name = document.getElementById('input-name').value.trim();
+            const pastor = document.getElementById('input-pastor').value.trim();
+            const attendance = parseInt(document.getElementById('input-attendance').value, 10);
+            const registeredInput = parseInt(document.getElementById('input-registered').value, 10);
+            const registered = registeredInput || Math.round(attendance * 0.65);
+            const cells = parseInt(document.getElementById('input-cells').value, 10);
+            const note = document.getElementById('input-note').value.trim();
+
+            const newParish = {
+                id: 'p_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                district,
+                name,
+                pastor: pastor || "",
+                dongs: Array.from(selectedDongSet),
+                registered,
+                attendance,
+                cells,
+                note,
+                isMerged: false,
+                mergedFrom: []
+            };
+
+            parishes.push(newParish);
+            saveToLocalStorage();
+            
+            // 폼 리셋
+            document.getElementById('input-name').value = '';
+            document.getElementById('input-pastor').value = '';
+            document.getElementById('input-registered').value = '';
+            document.getElementById('input-attendance').value = '';
+            document.getElementById('input-cells').value = '';
+            document.getElementById('input-note').value = '';
+            updateDongOptions();
+
+            refreshAll();
+            showToast(`'${district} 대교구 ${name}' 소교구가 등록되었습니다.`);
+        }
             updateSelectedDongCount();
         }
 
@@ -857,103 +1138,103 @@
                 reason: `${parishA.district} ↔ ${parishB.district} 원거리`,
                 isAdjacent: false
             };
-        }
-
-        // =========================================================================
-        // 4. 데이터 CRUD 및 샘플/일괄 처리
-        // =========================================================================
-        function handleAddParish(e) {
-            e.preventDefault();
-            if (selectedDongSet.size === 0) {
-                showToast("소속 행정동을 최소 1개 이상 선택해주세요.", "error");
-                return;
-            }
-
-            const district = document.getElementById('input-district').value;
-            const name = document.getElementById('input-name').value.trim();
-            const pastor = document.getElementById('input-pastor').value.trim();
-            const registered = parseInt(document.getElementById('input-registered').value, 10);
-            const attendance = parseInt(document.getElementById('input-attendance').value, 10);
-            const cells = parseInt(document.getElementById('input-cells').value, 10);
-            const note = document.getElementById('input-note').value.trim();
-
-            const newParish = {
-                id: 'p_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-                district,
-                name,
-                pastor: pastor || "",
-                dongs: Array.from(selectedDongSet),
-                registered,
-                attendance,
-                cells,
-                note,
-                isMerged: false,
-                mergedFrom: []
-            };
-
-            parishes.push(newParish);
-            saveToLocalStorage();
-            
-            // 폼 리셋
-            document.getElementById('input-name').value = '';
-            document.getElementById('input-pastor').value = '';
-            document.getElementById('input-registered').value = '';
-            document.getElementById('input-attendance').value = '';
-            document.getElementById('input-cells').value = '';
-            document.getElementById('input-note').value = '';
-            updateDongOptions();
-
-            refreshAll();
-            showToast(`'${district} ${name}' 교구가 등록되었습니다.`);
-        }
-
-        function deleteParish(id) {
-            const target = parishes.find(p => p.id === id);
-            if (!target) return;
-            parishes = parishes.filter(p => p.id !== id);
-            manualSelectedIds.delete(id);
-            saveToLocalStorage();
-            refreshAll();
-            showToast(`'${target.name}' 교구가 삭제되었습니다.`);
-        }
-
-        // 통합된 교구 원상복구 (분리)
-        function unmergeParish(id) {
-            const target = parishes.find(p => p.id === id);
-            if (!target || !target.isMerged || !target.mergedFrom || target.mergedFrom.length === 0) return;
-
-            parishes = parishes.filter(p => p.id !== id);
-            target.mergedFrom.forEach(orig => {
-                parishes.push(orig);
-            });
-
-            saveToLocalStorage();
-            refreshAll();
-            showToast(`'${target.name}' 통합이 해제되어 기존 교구로 복원되었습니다.`);
-        }
-
-        // 샘플 데이터 로드 (현실적인 서울 강남·서초·마포·용산 교구 데이터 12개)
+        // 샘플 데이터 로드 (지정된 13개 대교구 및 최대 2,300명대 정착 성도 규모 반영)
         function loadSampleData(silent = false) {
             parishes = [
-                { id: 's1', district: '강남구', name: '역삼1교구', pastor: '김민수 목사', dongs: ['역삼1동'], registered: 95, attendance: 52, cells: 6, note: '원룸·직장인 청년 및 1인 가구 다수', isMerged: false, mergedFrom: [] },
-                { id: 's2', district: '강남구', name: '역삼2교구', pastor: '', dongs: ['역삼2동', '도곡1동'], registered: 110, attendance: 61, cells: 7, note: '교역자 공석, 아파트 단지 중심', isMerged: false, mergedFrom: [] },
-                { id: 's3', district: '강남구', name: '삼성청담교구', pastor: '박성훈 목사', dongs: ['삼성1동', '청담동'], registered: 210, attendance: 138, cells: 14, note: '안정적 대형 교구', isMerged: false, mergedFrom: [] },
-                { id: 's4', district: '강남구', name: '대치1교구', pastor: '이은혜 전도사', dongs: ['대치1동', '대치4동'], registered: 88, attendance: 48, cells: 5, note: '학군지 학부모 세대 중심', isMerged: false, mergedFrom: [] },
-                { id: 's5', district: '강남구', name: '개포도곡교구', pastor: '최준호 목사', dongs: ['개포2동', '도곡2동'], registered: 125, attendance: 74, cells: 8, note: '재건축 입주 세대 유입 중', isMerged: false, mergedFrom: [] },
-                { id: 's6', district: '서초구', name: '서초중앙교구', pastor: '정현우 목사', dongs: ['서초2동', '서초4동'], registered: 115, attendance: 64, cells: 7, note: '역삼1동과 경계 인접', isMerged: false, mergedFrom: [] },
-                { id: 's7', district: '서초구', name: '반포잠원교구', pastor: '한지민 목사', dongs: ['반포1동', '잠원동'], registered: 240, attendance: 162, cells: 16, note: '가족 단위 출석률 높음', isMerged: false, mergedFrom: [] },
-                { id: 's8', district: '마포구', name: '공덕아현교구', pastor: '송재현 목사', dongs: ['공덕동', '아현동'], registered: 92, attendance: 49, cells: 6, note: '대단지 신축 아파트, 맞벌이 부부', isMerged: false, mergedFrom: [] },
-                { id: 's9', district: '마포구', name: '대흥염리교구', pastor: '', dongs: ['대흥동', '염리동', '신수동'], registered: 76, attendance: 41, cells: 5, note: '교역자 공석, 대학가 인접', isMerged: false, mergedFrom: [] },
-                { id: 's10', district: '마포구', name: '서교합정교구', pastor: '오세영 목사', dongs: ['서교동', '합정동', '망원1동'], registered: 185, attendance: 118, cells: 12, note: '청장년층 비율 높음', isMerged: false, mergedFrom: [] },
-                { id: 's11', district: '용산구', name: '효창청파교구', pastor: '윤도현 전도사', dongs: ['효창동', '청파동', '원효로1동'], registered: 82, attendance: 44, cells: 5, note: '노령층 비율 높음, 공덕동과 인접', isMerged: false, mergedFrom: [] },
-                { id: 's12', district: '용산구', name: '이촌한강교구', pastor: '강태우 목사', dongs: ['이촌1동', '한강로동'], registered: 195, attendance: 132, cells: 13, note: '심방 이동 동선 양호', isMerged: false, mergedFrom: [] }
+                // 대형 소교구 (1,500명 ~ 2,300명대)
+                { id: 's1', district: '양천', name: '목동1교구', pastor: '김성민 목사', dongs: ['목1동', '목5동'], registered: 1480, attendance: 2320, cells: 86, note: '대단지 아파트 밀집, 본교회 핵심 대형 교구', isMerged: false, mergedFrom: [] },
+                { id: 's2', district: '영등포', name: '여의도교구', pastor: '박진우 목사', dongs: ['여의동', '당산2동'], registered: 1250, attendance: 1940, cells: 72, note: '가족 단위 정착률 최상위 대형 교구', isMerged: false, mergedFrom: [] },
+                { id: 's3', district: '강서', name: '마곡발산교구', pastor: '이정훈 목사', dongs: ['마곡동', '발산1동', '우장산동'], registered: 1120, attendance: 1760, cells: 65, note: '신도시 청장년·신혼부부 급증 지역', isMerged: false, mergedFrom: [] },
+                { id: 's4', district: '마포', name: '공덕아현교구', pastor: '최현수 목사', dongs: ['공덕동', '아현동', '도화동'], registered: 980, attendance: 1520, cells: 58, note: '역세권 대단지 중심 안정적 교구', isMerged: false, mergedFrom: [] },
+
+                // 중·소규모 교구 (통합 시뮬레이션 대상 - 300명 ~ 680명대)
+                { id: 's5', district: '강서', name: '화곡1교구', pastor: '정다윗 목사', dongs: ['화곡1동', '화곡본동'], registered: 320, attendance: 490, cells: 22, note: '다세대·직장인 청년 비율 높음', isMerged: false, mergedFrom: [] },
+                { id: 's6', district: '강서', name: '화곡남부교구', pastor: '', dongs: ['화곡2동', '화곡4동', '화곡8동'], registered: 260, attendance: 380, cells: 18, note: '담당 교역자 공석, 화곡1교구와 인접', isMerged: false, mergedFrom: [] },
+                { id: 's7', district: '구로', name: '개봉고척교구', pastor: '한요셉 목사', dongs: ['개봉1동', '고척2동'], registered: 360, attendance: 540, cells: 24, note: '구로권 서부 생활권', isMerged: false, mergedFrom: [] },
+                { id: 's8', district: '구로', name: '오류온수교구', pastor: '', dongs: ['오류1동', '오류2동', '온수동'], registered: 290, attendance: 430, cells: 19, note: '교역자 공석, 개봉·부천 역곡 인접', isMerged: false, mergedFrom: [] },
+                { id: 's9', district: '금천', name: '독산가산교구', pastor: '윤성호 목사', dongs: ['독산1동', '가산동'], registered: 310, attendance: 470, cells: 21, note: '직장인 및 원룸 세대 분포', isMerged: false, mergedFrom: [] },
+                { id: 's10', district: '관악', name: '봉천중앙교구', pastor: '강은혜 전도사', dongs: ['청룡동', '행운동', '낙성대동'], registered: 390, attendance: 590, cells: 26, note: '청년·대학원생 성도 비중 높음', isMerged: false, mergedFrom: [] },
+                { id: 's11', district: '동작', name: '상도흑석교구', pastor: '송민재 목사', dongs: ['상도1동', '흑석동'], registered: 440, attendance: 660, cells: 29, note: '신축 단지 입주로 점진적 성장 중', isMerged: false, mergedFrom: [] },
+                { id: 's12', district: '서대문', name: '연희신촌교구', pastor: '오지훈 목사', dongs: ['연희동', '신촌동', '창천동'], registered: 330, attendance: 510, cells: 22, note: '마포 연남·동교동과 생활권 인접', isMerged: false, mergedFrom: [] },
+                { id: 's13', district: '마포', name: '연남서교교구', pastor: '', dongs: ['연남동', '서교동', '동교동'], registered: 280, attendance: 420, cells: 18, note: '교역자 공석, 서대문 연희동과 경계 인접', isMerged: false, mergedFrom: [] },
+                { id: 's14', district: '은평', name: '불광녹번교구', pastor: '배준영 목사', dongs: ['불광1동', '녹번동', '대조동'], registered: 410, attendance: 620, cells: 27, note: '은평 중심 권역', isMerged: false, mergedFrom: [] },
+                { id: 's15', district: '용산', name: '청파효창교구', pastor: '임수진 전도사', dongs: ['청파동', '효창동', '원효로1동'], registered: 250, attendance: 370, cells: 16, note: '노령 성도 비율 높음, 중림·공덕 인접', isMerged: false, mergedFrom: [] },
+                { id: 's16', district: '종로•중구', name: '종로사직교구', pastor: '서동현 목사', dongs: ['사직동', '청운효자동', '교남동', '무악동'], registered: 240, attendance: 360, cells: 16, note: '종로 서부 권역, 중구 소공·중림과 인접', isMerged: false, mergedFrom: [] },
+                { id: 's17', district: '종로•중구', name: '중구명동회현교구', pastor: '', dongs: ['소공동', '회현동', '명동', '중림동'], registered: 210, attendance: 320, cells: 14, note: '교역자 공석, 사직동·청파동과 직접 인접', isMerged: false, mergedFrom: [] },
+                { id: 's18', district: '반석', name: '부천상동중동교구', pastor: '조현우 목사', dongs: ['부천 상동', '부천 중동', '부천 원미동'], registered: 520, attendance: 810, cells: 34, note: '서울 외부(반석) 핵심 거점 교구', isMerged: false, mergedFrom: [] },
+                { id: 's19', district: '반석', name: '광명철산하안교구', pastor: '권태형 목사', dongs: ['광명 철산동', '광명 하안동', '광명 광명동'], registered: 340, attendance: 520, cells: 23, note: '구로 개봉·금천 가산과 생활권 연결', isMerged: false, mergedFrom: [] }
             ];
 
             manualSelectedIds.clear();
             saveToLocalStorage();
             refreshAll();
             if (!silent) {
-                showToast("서울 강남·서초·마포·용산 샘플 데이터(12개 교구)를 불러왔습니다.");
+                showToast("13개 대교구 현실 교세 샘플 데이터(최대 2,320명 규모 포함 19개 교구)를 불러왔습니다.");
+            }
+        }
+
+        // 일괄 입력 처리
+        function openBulkModal() {
+            document.getElementById('bulk-modal').classList.remove('hidden');
+        }
+        function closeBulkModal() {
+            document.getElementById('bulk-modal').classList.add('hidden');
+        }
+        function processBulkInput() {
+            const raw = document.getElementById('bulk-textarea').value.trim();
+            if (!raw) {
+                showToast("입력된 데이터가 없습니다.", "error");
+                return;
+            }
+
+            const validDistricts = Object.keys(CHURCH_DISTRICTS);
+            const lines = raw.split('\n');
+            let addedCount = 0;
+
+            lines.forEach(line => {
+                const cols = line.includes('\t') ? line.split('\t') : line.split(',');
+                if (cols.length < 5) return;
+
+                let district = cols[0].trim().replace(/대교구$/, '').replace(/구$/, '').trim();
+                if (district === '종로' || district === '중' || district === '종로중' || district === '종로·중') {
+                    district = '종로•중구';
+                }
+                if (!validDistricts.includes(district)) return;
+
+                const name = cols[1].trim();
+                const pastor = cols[2].trim();
+                const dongs = cols[3].split('/').map(d => d.trim()).filter(Boolean);
+                const attendance = parseInt(cols[4].trim(), 10) || 0;
+                const registered = parseInt(cols[5]?.trim(), 10) || Math.round(attendance * 0.65);
+                const cells = parseInt(cols[6]?.trim(), 10) || 1;
+                const note = cols[7]?.trim() || '';
+
+                if (district && name && dongs.length > 0 && attendance > 0) {
+                    parishes.push({
+                        id: 'b_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                        district,
+                        name,
+                        pastor,
+                        dongs,
+                        registered,
+                        attendance,
+                        cells,
+                        note,
+                        isMerged: false,
+                        mergedFrom: []
+                    });
+                    addedCount++;
+                }
+            });
+
+            if (addedCount > 0) {
+                saveToLocalStorage();
+                refreshAll();
+                closeBulkModal();
+                document.getElementById('bulk-textarea').value = '';
+                showToast(`${addedCount}개의 소교구 데이터가 일괄 등록되었습니다.`);
+            } else {
+                showToast("유효한 데이터 형식을 찾지 못했습니다. 13개 대교구명과 형식을 확인해주세요.", "error");
             }
         }
 
@@ -1040,8 +1321,8 @@
 
         function loadFromLocalStorage() {
             try {
-                const savedData = localStorage.getItem('seoul_parish_simulator_data');
-                const savedSettings = localStorage.getItem('seoul_parish_simulator_settings');
+                const savedData = localStorage.getItem('seoul_parish_simulator_data_v2');
+                const savedSettings = localStorage.getItem('seoul_parish_simulator_settings_v2');
                 if (savedData) parishes = JSON.parse(savedData);
                 if (savedSettings) {
                     settings = { ...settings, ...JSON.parse(savedSettings) };
@@ -1052,6 +1333,15 @@
                     document.getElementById('setting-allow-triple').checked = settings.allowTriple;
                     updateSettingsLabels();
                 }
+            } catch (e) {
+                console.error("로컬 스토리지 로드 오류:", e);
+            }
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('seoul_parish_simulator_data_v2', JSON.stringify(parishes));
+            localStorage.setItem('seoul_parish_simulator_settings_v2', JSON.stringify(settings));
+        }
             } catch (e) {
                 console.error("로컬 스토리지 로드 오류:", e);
             }
@@ -1073,10 +1363,10 @@
         }
 
         function updateSettingsLabels() {
-            document.getElementById('val-threshold').textContent = `${settings.threshold}명 미만`;
-            document.getElementById('val-max-capacity').textContent = `${settings.maxCapacity}명 이하`;
+            document.getElementById('val-threshold').textContent = `${settings.threshold.toLocaleString()}명 미만`;
+            document.getElementById('val-max-capacity').textContent = `${settings.maxCapacity.toLocaleString()}명 이하`;
             document.getElementById('val-weight').textContent = `지리 인접성 ${settings.adjacencyWeight}% : 교세 균형 ${100 - settings.adjacencyWeight}%`;
-            document.getElementById('kpi-threshold-label').textContent = `출석 ${settings.threshold}명 미만 기준`;
+            document.getElementById('kpi-threshold-label').textContent = `정착 성도 ${settings.threshold.toLocaleString()}명 미만 기준`;
         }
 
         function generateRecommendations() {
@@ -1268,22 +1558,22 @@
 
             const projectedParishes = Math.max(1, totalParishes - reducibleCount);
             const totalAttendance = parishes.reduce((s, p) => s + p.attendance, 0);
-            const totalRegistered = parishes.reduce((s, p) => s + p.registered, 0);
+            const maxAttendance = parishes.length > 0 ? Math.max(...parishes.map(p => p.attendance)) : 0;
             
             const currentAvg = totalParishes > 0 ? Math.round(totalAttendance / totalParishes) : 0;
             const projectedAvg = totalParishes > 0 ? Math.round(totalAttendance / projectedParishes) : 0;
 
             document.getElementById('kpi-total-parishes').textContent = totalParishes;
-            document.getElementById('kpi-district-count').textContent = `${districts.size}개 대교구(자치구) 분포`;
+            document.getElementById('kpi-district-count').textContent = `13개 대교구 중 ${districts.size}개 분포`;
             document.getElementById('kpi-small-parishes').textContent = smallParishes.length;
             document.getElementById('kpi-projected-parishes').textContent = projectedParishes;
             document.getElementById('kpi-merged-count').textContent = `현재 통합 완료: ${mergedCount}건`;
             document.getElementById('kpi-pastor-count').textContent = assignedPastors;
             document.getElementById('kpi-vacant-badge').textContent = `공석 ${vacantCount}`;
             document.getElementById('kpi-pastor-saving').textContent = `추천 적용 시 최대 ${reducibleCount}명 사역 절감`;
-            document.getElementById('kpi-avg-attendance').textContent = currentAvg;
-            document.getElementById('kpi-projected-avg').textContent = `→ ${projectedAvg}명`;
-            document.getElementById('kpi-total-attendance').textContent = `전체 출석 ${totalAttendance.toLocaleString()}명 / 재적 ${totalRegistered.toLocaleString()}명`;
+            document.getElementById('kpi-avg-attendance').textContent = currentAvg.toLocaleString();
+            document.getElementById('kpi-projected-avg').textContent = `→ ${projectedAvg.toLocaleString()}명`;
+            document.getElementById('kpi-total-attendance').textContent = `총 정착 ${totalAttendance.toLocaleString()}명 (최대 ${maxAttendance.toLocaleString()}명)`;
         }
 
         function renderRecommendations(recommendations) {
@@ -1346,8 +1636,8 @@
                             <!-- 합산 교세 지표 -->
                             <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center">
                                 <div class="bg-slate-50 rounded-lg py-1.5">
-                                    <span class="block text-[10px] text-slate-400">합산 출석</span>
-                                    <span class="text-xs font-bold text-slate-800">${rec.totalAttendance}명</span>
+                                    <span class="block text-[10px] text-slate-400">합산 정착성도</span>
+                                    <span class="text-xs font-bold text-slate-800">${rec.totalAttendance.toLocaleString()}명</span>
                                 </div>
                                 <div class="bg-slate-50 rounded-lg py-1.5">
                                     <span class="block text-[10px] text-slate-400">합산 구역</span>
@@ -1435,6 +1725,7 @@
         function renderParishCard(p) {
             const isSmall = p.attendance < settings.threshold;
             const isOver = p.attendance > settings.maxCapacity;
+            const isMega = p.attendance >= 1500;
             const isChecked = manualSelectedIds.has(p.id);
 
             let statusBadge = `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">적정 규모</span>`;
@@ -1442,8 +1733,10 @@
                 statusBadge = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">통합 편성됨</span>`;
             } else if (isSmall) {
                 statusBadge = `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">통합 검토 대상</span>`;
+            } else if (isMega) {
+                statusBadge = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200">대형 교구(단독)</span>`;
             } else if (isOver) {
-                statusBadge = `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">상한 초과 주의</span>`;
+                statusBadge = `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">상한 초과</span>`;
             }
 
             return `
@@ -1485,12 +1778,12 @@
                         <!-- 교세 수치 -->
                         <div class="grid grid-cols-3 gap-1.5 bg-slate-50 rounded-lg p-2 text-center border border-slate-100">
                             <div>
-                                <span class="block text-[10px] text-slate-400">재적</span>
-                                <span class="text-xs font-bold text-slate-700">${p.registered}명</span>
+                                <span class="block text-[10px] text-slate-400">정착 성도</span>
+                                <span class="text-xs font-bold ${isSmall ? 'text-amber-600' : isMega ? 'text-purple-700' : 'text-indigo-700'}">${p.attendance.toLocaleString()}명</span>
                             </div>
                             <div class="border-x border-slate-200">
-                                <span class="block text-[10px] text-slate-400">평균 출석</span>
-                                <span class="text-xs font-bold ${isSmall ? 'text-amber-600' : 'text-indigo-700'}">${p.attendance}명</span>
+                                <span class="block text-[10px] text-slate-400">세대 수</span>
+                                <span class="text-xs font-bold text-slate-700">${p.registered.toLocaleString()}세대</span>
                             </div>
                             <div>
                                 <span class="block text-[10px] text-slate-400">구역</span>
@@ -1523,12 +1816,12 @@
                         <thead>
                             <tr class="border-b border-slate-200 text-slate-500 bg-slate-50">
                                 <th class="py-2.5 px-3 w-8 no-print">선택</th>
-                                <th class="py-2.5 px-3">대교구(구)</th>
-                                <th class="py-2.5 px-3">교구명</th>
+                                <th class="py-2.5 px-3">대교구</th>
+                                <th class="py-2.5 px-3">소교구명</th>
                                 <th class="py-2.5 px-3">담당 교역자</th>
-                                <th class="py-2.5 px-3">소속 행정동</th>
-                                <th class="py-2.5 px-3 text-right">재적</th>
-                                <th class="py-2.5 px-3 text-right">출석</th>
+                                <th class="py-2.5 px-3">소속 동네/행정동</th>
+                                <th class="py-2.5 px-3 text-right">정착 성도</th>
+                                <th class="py-2.5 px-3 text-right">세대 수</th>
                                 <th class="py-2.5 px-3 text-right">구역</th>
                                 <th class="py-2.5 px-3">상태</th>
                                 <th class="py-2.5 px-3 text-right no-print">관리</th>
@@ -1537,6 +1830,7 @@
                         <tbody class="divide-y divide-slate-100">
                             ${list.map(p => {
                                 const isSmall = p.attendance < settings.threshold;
+                                const isMega = p.attendance >= 1500;
                                 const isChecked = manualSelectedIds.has(p.id);
                                 return `
                                     <tr class="hover:bg-slate-50 ${isChecked ? 'bg-indigo-50/40' : ''}">
@@ -1551,15 +1845,17 @@
                                                 ${p.dongs.map(d => `<span class="bg-slate-100 px-1.5 py-0.5 rounded text-[11px]">${d}</span>`).join('')}
                                             </div>
                                         </td>
-                                        <td class="py-2.5 px-3 text-right">${p.registered}명</td>
-                                        <td class="py-2.5 px-3 text-right font-bold ${isSmall ? 'text-amber-600' : 'text-indigo-700'}">${p.attendance}명</td>
+                                        <td class="py-2.5 px-3 text-right font-bold ${isSmall ? 'text-amber-600' : isMega ? 'text-purple-700' : 'text-indigo-700'}">${p.attendance.toLocaleString()}명</td>
+                                        <td class="py-2.5 px-3 text-right">${p.registered.toLocaleString()}세대</td>
                                         <td class="py-2.5 px-3 text-right">${p.cells}개</td>
                                         <td class="py-2.5 px-3">
                                             ${p.isMerged 
                                                 ? '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-bold">통합됨</span>' 
                                                 : isSmall 
                                                     ? '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[11px]">통합검토</span>' 
-                                                    : '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px]">적정</span>'}
+                                                    : isMega
+                                                        ? '<span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 text-[11px] font-bold">대형교구</span>'
+                                                        : '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px]">적정</span>'}
                                         </td>
                                         <td class="py-2.5 px-3 text-right no-print">
                                             ${p.isMerged ? `<button onclick="unmergeParish('${p.id}')" class="text-indigo-600 hover:underline mr-2">복원</button>` : ''}
@@ -1615,8 +1911,8 @@
             }
 
             document.getElementById('manual-merge-names').textContent = selected.map(p => p.name).join(' + ');
-            document.getElementById('manual-merge-att').textContent = `${totalAtt}명 ${totalAtt > settings.maxCapacity ? '(상한 초과!)' : '(적정)'}`;
-            document.getElementById('manual-merge-reg').textContent = `${totalReg}명`;
+            document.getElementById('manual-merge-att').textContent = `${totalAtt.toLocaleString()}명 ${totalAtt > settings.maxCapacity ? '(상한 초과!)' : '(적정)'}`;
+            document.getElementById('manual-merge-reg').textContent = `${totalReg.toLocaleString()}세대`;
             document.getElementById('manual-merge-cells').textContent = `${totalCells}개`;
 
             const adjBadge = document.getElementById('manual-merge-adjacency-badge');
@@ -1718,7 +2014,7 @@
                         },
                         {
                             type: 'bar',
-                            label: '평균 출석 인원(명)',
+                            label: '정착 성도 수(명)',
                             data: dataValues,
                             backgroundColor: bgColors,
                             borderRadius: 6,
@@ -1736,6 +2032,24 @@
                             labels: {
                                 font: { family: "'Noto Sans KR', sans-serif", size: 11 },
                                 usePointStyle: true
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: ${context.parsed.y.toLocaleString()}명`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: 2500,
+                            grid: { color: '#f1f5f9' },
+                            ticks: { 
+                                font: { size: 11 },
+                                callback: function(val) { return val.toLocaleString() + '명'; }
                             }
                         },
                         tooltip: {
@@ -1770,14 +2084,14 @@
                 return;
             }
 
-            const headers = ["대교구(자치구)", "교구명", "담당교역자", "소속동네", "재적인원", "평균출석", "구역수", "편성상태", "특이사항"];
+            const headers = ["대교구", "소교구명", "담당교역자", "소속동네", "정착성도(명)", "세대수", "구역수", "편성상태", "특이사항"];
             const rows = parishes.map(p => [
                 p.displayDistrict || p.district,
                 p.name,
                 p.pastor || "공석",
                 p.dongs.join('/'),
-                p.registered,
                 p.attendance,
+                p.registered,
                 p.cells,
                 p.isMerged ? "통합편성완료" : (p.attendance < settings.threshold ? "통합검토대상" : "유지"),
                 p.note || ""
