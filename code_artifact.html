@@ -242,7 +242,7 @@
                             </div>
                         </div>
 
-                        <!-- 교세 데이터 (정착 성도, 세대수, 구역 수) -->
+                        <!-- 교세 데이터 (정착 성도, 세대수, 지역 수) -->
                         <div class="grid grid-cols-3 gap-2.5">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">정착 성도(명) <span class="text-rose-500">*</span></label>
@@ -253,7 +253,7 @@
                                 <input type="number" id="input-registered" min="1" placeholder="280" class="w-full rounded-lg border-slate-300 border px-2.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500">
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">구역(순) 수 <span class="text-rose-500">*</span></label>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">지역(순) 수 <span class="text-rose-500">*</span></label>
                                 <input type="number" id="input-cells" min="1" placeholder="18" required class="w-full rounded-lg border-slate-300 border px-2.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500">
                             </div>
                         </div>
@@ -392,7 +392,7 @@
                                 <span>•</span>
                                 <span>합산 세대: <strong id="manual-merge-reg" class="text-white">0세대</strong></span>
                                 <span>•</span>
-                                <span>합산 구역: <strong id="manual-merge-cells" class="text-white">0개</strong></span>
+                                <span>합산 지역: <strong id="manual-merge-cells" class="text-white">0개</strong></span>
                                 <span>•</span>
                                 <span id="manual-merge-adjacency-badge"></span>
                             </div>
@@ -476,7 +476,7 @@
             <div class="p-6 space-y-4">
                 <div class="bg-indigo-50 border border-indigo-100 rounded-lg p-3 text-xs text-indigo-800 space-y-1">
                     <p class="font-semibold">입력 형식 (쉼표 또는 탭으로 구분, 한 줄에 하나의 소교구):</p>
-                    <p class="font-mono text-[11px] bg-white px-2 py-1 rounded border border-indigo-200">대교구명, 소교구명, 담당교역자, 소속동(슬래시/구분), 정착성도수, 세대수, 구역수, 특이사항</p>
+                    <p class="font-mono text-[11px] bg-white px-2 py-1 rounded border border-indigo-200">대교구명, 소교구명, 담당교역자, 소속동(슬래시/구분), 정착성도수, 세대수, 지역수, 특이사항</p>
                     <p class="text-[11px] text-indigo-600">가능 대교구: 강서, 관악, 구로, 금천, 동작, 마포, 반석, 서대문, 양천, 영등포, 용산, 은평, 종로•중구</p>
                     <p class="text-[11px] text-indigo-600">예시: 강서, 화곡1교구, 김철수 목사, 화곡1동/화곡본동, 480, 310, 22, 직장인 및 다세대 밀집</p>
                 </div>
@@ -566,7 +566,7 @@
                         <input type="number" id="edit-registered" min="1" class="w-full rounded-lg border-slate-300 border px-2.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">구역(순) 수 <span class="text-rose-500">*</span></label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">지역(순) 수 <span class="text-rose-500">*</span></label>
                         <input type="number" id="edit-cells" min="1" required class="w-full rounded-lg border-slate-300 border px-2.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500">
                     </div>
                 </div>
@@ -1700,8 +1700,8 @@
                                     <span class="text-xs font-bold text-slate-800">${rec.totalAttendance.toLocaleString()}명</span>
                                 </div>
                                 <div class="bg-slate-50 rounded-lg py-1.5">
-                                    <span class="block text-[10px] text-slate-400">합산 구역</span>
-                                    <span class="text-xs font-bold text-slate-800">${rec.totalCells}구역</span>
+                                    <span class="block text-[10px] text-slate-400">합산 지역</span>
+                                    <span class="text-xs font-bold text-slate-800">${rec.totalCells}지역</span>
                                 </div>
                                 <div class="bg-emerald-50 rounded-lg py-1.5">
                                     <span class="block text-[10px] text-emerald-600">사역 절감</span>
@@ -1846,7 +1846,7 @@
                                 <span class="text-xs font-bold text-slate-700">${p.registered.toLocaleString()}세대</span>
                             </div>
                             <div>
-                                <span class="block text-[10px] text-slate-400">구역</span>
+                                <span class="block text-[10px] text-slate-400">지역</span>
                                 <span class="text-xs font-bold text-slate-700">${p.cells}개</span>
                             </div>
                         </div>
@@ -1885,7 +1885,7 @@
                                 <th class="py-2.5 px-3">소속 동네/행정동</th>
                                 <th class="py-2.5 px-3 text-right">정착 성도</th>
                                 <th class="py-2.5 px-3 text-right">세대 수</th>
-                                <th class="py-2.5 px-3 text-right">구역</th>
+                                <th class="py-2.5 px-3 text-right">지역</th>
                                 <th class="py-2.5 px-3">상태</th>
                                 <th class="py-2.5 px-3 text-right no-print">관리</th>
                             </tr>
@@ -1982,7 +1982,7 @@
             if (allAdjacent) {
                 adjBadge.innerHTML = `<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded font-medium">✓ 인접 동 연결됨 (${adjReasons.join(', ')})</span>`;
             } else {
-                adjBadge.innerHTML = `<span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded font-medium">⚠ 비인접 구역 포함 주의</span>`;
+                adjBadge.innerHTML = `<span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded font-medium">⚠ 비인접 지역 포함 주의</span>`;
             }
 
             bar.classList.remove('hidden');
@@ -2133,7 +2133,7 @@
                 return;
             }
 
-            const headers = ["대교구", "소교구명", "담당교역자", "소속동네", "정착성도(명)", "세대수", "구역수", "편성상태", "특이사항"];
+            const headers = ["대교구", "소교구명", "담당교역자", "소속동네", "정착성도(명)", "세대수", "지역수", "편성상태", "특이사항"];
             const rows = parishes.map(p => [
                 p.displayDistrict || p.district,
                 p.name,
