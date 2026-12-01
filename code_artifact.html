@@ -554,6 +554,7 @@
             <input id="sync-url" type="url" placeholder="Apps Script 웹 앱 주소 (…/exec)" class="w-full mt-3 text-xs rounded-lg border border-slate-300 p-2">
             <input id="sync-pw" type="password" placeholder="연동 비밀번호" class="w-full mt-2 text-xs rounded-lg border border-slate-300 p-2">
             <button onclick="connectSync()" class="w-full mt-3 py-2 text-xs font-bold rounded-lg bg-indigo-600 text-white">연결하기</button>
+            <button id="sync-auto" onclick="copyAutoLink()" class="w-full mt-2 py-2 text-xs font-bold rounded-lg border border-slate-300">자동 연결 주소 복사 (다른 기기용)</button>
             <button id="sync-off" onclick="disconnectSync()" class="w-full mt-2 py-2 text-xs rounded-lg text-rose-600 bg-rose-50">이 기기 연동 해제</button>
             <button onclick="document.getElementById('sync-modal').style.display='none'" class="w-full mt-3 py-2 text-xs rounded-lg border border-slate-300">닫기</button>
         </div>
@@ -1599,6 +1600,7 @@
             document.getElementById('sync-url').value = state?.url || SYNC_URL;
             document.getElementById('sync-pw').value = '';
             document.getElementById('sync-off').style.display = state ? 'inline-block' : 'none';
+            document.getElementById('sync-auto').style.display = state ? 'block' : 'none';
             document.getElementById('sync-modal').style.display = 'flex';
         }
 
@@ -1625,6 +1627,48 @@
                     : '연결하지 못했습니다. 주소와 배포 설정(액세스: 모든 사용자)을 확인해 주세요.', 'error');
             }
         }
+
+        // 즐겨찾기용 자동 연결 주소 (# 뒤의 값은 웹서버로 전송되지 않음)
+        async function copyAutoLink() {
+            const state = syncState();
+            if (!state) return;
+            const base = location.protocol === 'file:' ? SITE_URL : location.href.split('#')[0];
+            const link = `${base}#connect=${toB64(new TextEncoder().encode(JSON.stringify([state.url, state.pw])))}`;
+            try {
+                await navigator.clipboard.writeText(link);
+                showToast('자동 연결 주소를 복사했습니다. 본인 기기의 즐겨찾기에만 저장하세요.');
+            } catch (e) {
+                prompt('아래 주소를 복사해 즐겨찾기에 저장하세요.', link);
+            }
+        }
+
+        async function applyConnectLink() {
+            if (!location.hash.startsWith('#connect=')) return;
+            const raw = location.hash.slice(9);
+            history.replaceState(null, '', location.pathname + location.search);
+            try {
+                const [url, pw] = JSON.parse(new TextDecoder().decode(fromB64(raw)));
+                if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url) || typeof pw !== 'string') throw new Error('link');
+                const state = syncState();
+                if (state?.url === url && state.pw === pw) return syncNow();
+                // 처음 연결하는 기기에서 한 번만 확인 (모르는 사람이 보낸 링크 방지)
+                if (!confirm('이 기기를 교구 자료 저장소에 연결할까요?\n본인이 만든 자동 연결 주소일 때만 "확인"을 누르세요.')) return;
+                const result = await callServer({ url, pw }, { action: 'load' });
+                if (result.data) {
+                    applyRemote(result);
+                    setSyncState({ url, pw, rev: result.rev, dirty: false });
+                } else {
+                    setSyncState({ url, pw, rev: 0, dirty: parishes.length > 0 });
+                }
+                await syncNow();
+                showToast('연결했습니다. 이 기기에서는 이제 자동으로 연동됩니다.');
+            } catch (e) {
+                console.error(e);
+                showToast('자동 연결에 실패했습니다. [기기 연동]에서 직접 연결해 주세요.', 'error');
+            }
+        }
+        window.addEventListener('DOMContentLoaded', () => setTimeout(applyConnectLink, 0));
+        window.addEventListener('hashchange', applyConnectLink);
 
         function disconnectSync() {
             localStorage.removeItem(SYNC_KEY);
