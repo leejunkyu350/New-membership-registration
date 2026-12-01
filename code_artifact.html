@@ -2706,9 +2706,9 @@
         function renderMap() {
             if (!mapShapes) { buildMapShapes(); initMapControls(); }
 
-            // 색칠 대상: 선택한 교구 + 통합교구. 통합교구는 원래 교구별로 다른 색
+            // 색칠·이름표는 선택한 교구만. 통합교구는 원래 교구별로 다른 색
             const chosen = [...manualSelectedIds].map(id => parishes.find(p => p.id === id)).filter(Boolean);
-            const colored = [...chosen, ...parishes.filter(p => p.isMerged && !manualSelectedIds.has(p.id))];
+            const colored = chosen;
             let colorNo = 0;
             const selected = colored.flatMap(parish => mapParts(parish).map(part => ({
                 // 클릭·선택은 통합교구 단위, 이름과 색은 원래 교구 단위
@@ -2751,7 +2751,7 @@
                         ? `<span class="${box} border-indigo-300 bg-indigo-50"><span class="font-bold text-indigo-700">통합</span>${chips}</span>`
                         : `<span class="${box} border-slate-200">${chips}</span>`;
                 }).join('')
-                : '<span class="text-slate-500">선택된 교구가 없습니다. 보라색은 교구가 편성된 동입니다.</span>';
+                : '<span class="text-slate-500">교구를 선택하면 색과 교구 이름이 표시됩니다.</span>';
 
             const missing = [...new Set(selected.flatMap(e => e.missing))];
             const approx = [...new Set(selected.flatMap(e => e.approx))];
@@ -2798,7 +2798,7 @@
                 const o = owner[c] || [];
                 const color = o[0] && o[0].color;
                 const title = `${s.gu} ${s.name}` + (o.length ? ' · ' + o.map(e => e.p.name).join(', ') : ' · 편성 교구 없음');
-                html += `<path d="${s.d}" data-code="${c}" fill="${color || (o.length ? '#818cf8' : '#000')}" fill-opacity="${color ? 0.42 : o.length ? 0.16 : 0}"`
+                html += `<path d="${s.d}" data-code="${c}" fill="${color || '#000'}" fill-opacity="${color ? 0.42 : 0}"`
                     + ` stroke="${color ? '#1e3a5f' : '#8b8794'}" stroke-width="${color ? 2.2 : 0.8}" ${color ? '' : 'stroke-dasharray="4 3"'} vector-effect="non-scaling-stroke"`
                     + ` style="cursor:${o.length ? 'pointer' : 'grab'}"><title>${escMap(title)}</title></path>`;
             });
@@ -2835,10 +2835,10 @@
                 const pts = e.codes.map(c => mapShapes[c]);
                 const x = pts.reduce((a, s) => a + s.x, 0) / pts.length;
                 let y = Math.min(...pts.map(s => s.y)) - 22 * u;
-                const width = e.p.name.length * 12 + 20;
+                const width = e.p.name.length * 10.5 + 16;
                 for (let i = 0; i < 12 && !fits(x, y, width, 22); i++) y -= 12 * u;
-                labels += `<rect x="${x - width / 2 * u}" y="${y - 11 * u}" width="${width * u}" height="${22 * u}" rx="${11 * u}" fill="#1e3a5f" stroke="${e.color}" stroke-width="3" vector-effect="non-scaling-stroke"/>`
-                    + `<text x="${x}" y="${y}" font-size="${12 * u}" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central">${escMap(e.p.name)}</text>`;
+                labels += `<rect x="${x - width / 2 * u}" y="${y - 9.5 * u}" width="${width * u}" height="${19 * u}" rx="${9.5 * u}" fill="#1e3a5f" stroke="${e.color}" stroke-width="3" vector-effect="non-scaling-stroke"/>`
+                    + `<text x="${x}" y="${y}" font-size="${10.5 * u}" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central">${escMap(e.p.name)}</text>`;
             });
             Object.entries(mapShapes).filter(([c]) => isSel(c)).forEach(([, s]) => text(s.x, s.y, s.name, 12, '#111827', 700));
             BASE.rivers.forEach(([name, x, y]) => text(x, y, name, 14, '#2b6c9f', 700));
