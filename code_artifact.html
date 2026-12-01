@@ -111,13 +111,15 @@
             </div>
 
             <div class="flex items-center gap-2">
+                <button onclick="openSyncModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-indigo-600 rounded-lg">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>기기 연동</span>
+                </button>
+                <button onclick="openHistoryModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-700 bg-white rounded-lg border border-slate-300">
+                    <i data-lucide="undo-2" class="w-3.5 h-3.5"></i><span>되돌리기</span>
+                </button>
                 <button onclick="openShareModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-indigo-600 rounded-lg" style="white-space:nowrap">
                     <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
-                    <span>모바일 연동</span>
-                </button>
-                <button onclick="loadSampleData()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 transition-colors" title="13개 대교구 현실 교세 샘플 데이터 불러오기">
-                    <i data-lucide="database" class="w-3.5 h-3.5"></i>
-                    <span>샘플 데이터</span>
+                    <span>링크 보내기</span>
                 </button>
                 <button onclick="openBulkModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 rounded-lg border border-slate-300 transition-colors">
                     <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
@@ -143,6 +145,8 @@
         <h1 class="text-2xl font-bold text-slate-900">교구 통합 편성 및 목회 인력 최적화 시뮬레이션 보고서</h1>
         <p class="text-sm text-slate-600 mt-1" id="print-date"></p>
     </div>
+
+    <p id="sync-status" class="no-print text-[11px] text-center pt-2 px-4" role="status"></p>
 
     <!-- 메인 컨텐츠 영역 -->
     <main id="main-area" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
@@ -535,10 +539,30 @@
         </div>
     </main>
 
+        <div id="history-modal" class="no-print" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.6);align-items:center;justify-content:center;padding:16px">
+        <div class="bg-white rounded-xl p-5" style="width:100%;max-width:440px;max-height:90vh;overflow-y:auto">
+            <h3 class="text-sm font-bold text-slate-800">되돌리기</h3>
+            <p class="text-xs text-slate-500 mt-1 mb-2">변경하기 직전 상태가 이 기기에 최대 40개까지 보관됩니다. 원하는 시점을 누르세요.</p>
+            <div id="history-list"></div>
+            <button onclick="document.getElementById('history-modal').style.display='none'" class="w-full mt-3 py-2 text-xs rounded-lg border border-slate-300">닫기</button>
+        </div>
+    </div>
+    <div id="sync-modal" class="no-print" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.6);align-items:center;justify-content:center;padding:16px">
+        <div class="bg-white rounded-xl p-5" style="width:100%;max-width:440px;max-height:90vh;overflow-y:auto">
+            <h3 class="text-sm font-bold text-slate-800">기기 연동</h3>
+            <p class="text-xs text-slate-500 mt-1">본인 구글 시트에 저장해 여러 기기가 같은 자료를 씁니다. 실제 자료가 있는 컴퓨터에서 먼저 연결하세요. 비밀번호는 공용 컴퓨터에서 입력하지 마세요.</p>
+            <input id="sync-url" type="url" placeholder="Apps Script 웹 앱 주소 (…/exec)" class="w-full mt-3 text-xs rounded-lg border border-slate-300 p-2">
+            <input id="sync-pw" type="password" placeholder="연동 비밀번호" class="w-full mt-2 text-xs rounded-lg border border-slate-300 p-2">
+            <button onclick="connectSync()" class="w-full mt-3 py-2 text-xs font-bold rounded-lg bg-indigo-600 text-white">연결하기</button>
+            <button id="sync-off" onclick="disconnectSync()" class="w-full mt-2 py-2 text-xs rounded-lg text-rose-600 bg-rose-50">이 기기 연동 해제</button>
+            <button onclick="document.getElementById('sync-modal').style.display='none'" class="w-full mt-3 py-2 text-xs rounded-lg border border-slate-300">닫기</button>
+        </div>
+    </div>
+
     <!-- 모바일 연동 창 -->
     <div id="share-modal" class="no-print" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.6);align-items:center;justify-content:center;padding:16px">
         <div class="bg-white rounded-xl p-5" style="width:100%;max-width:440px">
-            <h3 class="text-sm font-bold text-slate-800">모바일 연동</h3>
+            <h3 class="text-sm font-bold text-slate-800">링크 보내기</h3>
             <p class="text-xs text-slate-500 mt-2">아래 링크에는 지금 화면의 교구·교구장·인원 정보가 담겨 있습니다. 휴대전화에서 열고 "확인"을 누르면 적용됩니다. 이후 수정하면 링크를 새로 보내야 합니다. 링크를 가진 사람은 내용을 볼 수 있으니 필요한 분에게만 보내세요.</p>
             <textarea id="share-link" readonly rows="4" class="w-full mt-3 text-[11px] rounded-lg border border-slate-300 p-2"></textarea>
             <div class="flex gap-2 mt-3">
@@ -584,7 +608,7 @@
                 <h3 class="text-base font-bold text-slate-900">모든 교구 데이터를 초기화할까요?</h3>
             </div>
             <p class="text-xs text-slate-600 leading-relaxed">
-                현재 등록된 모든 교구 정보와 통합 편성 내역이 삭제됩니다. 초기화 후 '샘플 데이터' 버튼을 눌러 언제든 예시 데이터를 다시 불러올 수 있습니다.
+                현재 등록된 모든 교구 정보와 통합 편성 내역이 삭제됩니다. 초기화 후에도 [되돌리기]에서 이전 상태를 복원할 수 있습니다. 기기 연동 중이면 다른 기기에도 반영됩니다.
             </p>
             <div class="flex justify-end gap-2 pt-2">
                 <button onclick="closeResetModal()" class="px-4 py-2 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">취소</button>
@@ -952,13 +976,8 @@
             initDistrictSelects();
             loadFromLocalStorage();
             
-            // 처음 접속 시 데이터가 없으면 13개 대교구 샘플 데이터 자동 로드
-            if (parishes.length === 0) {
-                loadSampleData(true);
-            } else {
-                autoMergeByPastor();
-                refreshAll();
-            }
+            autoMergeByPastor();
+            refreshAll();
 
             // 인쇄 날짜 세팅
             const now = new Date();
@@ -1355,41 +1374,6 @@
             showToast(`'${name}' 교구 및 교구장 정보가 수정되었습니다.`);
         }
 
-        // 샘플 데이터 로드 (지정된 13개 대교구 및 최대 2,300명대 정착 성도 규모 반영)
-        function loadSampleData(silent = false) {
-            parishes = [
-                // 대형 소교구 (1,500명 ~ 2,300명대)
-                { id: 's1', district: '양천', name: '목동1교구', pastor: '김성민 목사', dongs: ['목1동', '목5동'], registered: 1480, attendance: 2320, cells: 86, note: '대단지 아파트 밀집, 본교회 핵심 대형 교구', isMerged: false, mergedFrom: [] },
-                { id: 's2', district: '영등포', name: '여의도교구', pastor: '박진우 목사', dongs: ['여의동', '당산2동'], registered: 1250, attendance: 1940, cells: 72, note: '가족 단위 정착률 최상위 대형 교구', isMerged: false, mergedFrom: [] },
-                { id: 's3', district: '강서', name: '마곡발산교구', pastor: '이정훈 목사', dongs: ['마곡동', '발산1동', '우장산동'], registered: 1120, attendance: 1760, cells: 65, note: '신도시 청장년·신혼부부 급증 지역', isMerged: false, mergedFrom: [] },
-                { id: 's4', district: '마포', name: '공덕아현교구', pastor: '최현수 목사', dongs: ['공덕동', '아현동', '도화동'], registered: 980, attendance: 1520, cells: 58, note: '역세권 대단지 중심 안정적 교구', isMerged: false, mergedFrom: [] },
-
-                // 중·소규모 교구 (통합 시뮬레이션 대상 - 300명 ~ 680명대)
-                { id: 's5', district: '강서', name: '화곡1교구', pastor: '정다윗 목사', dongs: ['화곡1동', '화곡본동'], registered: 320, attendance: 490, cells: 22, note: '다세대·직장인 청년 비율 높음', isMerged: false, mergedFrom: [] },
-                { id: 's6', district: '강서', name: '화곡남부교구', pastor: '', dongs: ['화곡2동', '화곡4동', '화곡8동'], registered: 260, attendance: 380, cells: 18, note: '담당 교역자 공석, 화곡1교구와 인접', isMerged: false, mergedFrom: [] },
-                { id: 's7', district: '구로', name: '개봉고척교구', pastor: '한요셉 목사', dongs: ['개봉1동', '고척2동'], registered: 360, attendance: 540, cells: 24, note: '구로권 서부 생활권', isMerged: false, mergedFrom: [] },
-                { id: 's8', district: '구로', name: '오류온수교구', pastor: '', dongs: ['오류1동', '오류2동', '온수동'], registered: 290, attendance: 430, cells: 19, note: '교역자 공석, 개봉·부천 역곡 인접', isMerged: false, mergedFrom: [] },
-                { id: 's9', district: '금천', name: '독산가산교구', pastor: '윤성호 목사', dongs: ['독산1동', '가산동'], registered: 310, attendance: 470, cells: 21, note: '직장인 및 원룸 세대 분포', isMerged: false, mergedFrom: [] },
-                { id: 's10', district: '관악', name: '봉천중앙교구', pastor: '강은혜 전도사', dongs: ['청룡동', '행운동', '낙성대동'], registered: 390, attendance: 590, cells: 26, note: '청년·대학원생 성도 비중 높음', isMerged: false, mergedFrom: [] },
-                { id: 's11', district: '동작', name: '상도흑석교구', pastor: '송민재 목사', dongs: ['상도1동', '흑석동'], registered: 440, attendance: 660, cells: 29, note: '신축 단지 입주로 점진적 성장 중', isMerged: false, mergedFrom: [] },
-                { id: 's12', district: '서대문', name: '연희신촌교구', pastor: '오지훈 목사', dongs: ['연희동', '신촌동', '창천동'], registered: 330, attendance: 510, cells: 22, note: '마포 연남·동교동과 생활권 인접', isMerged: false, mergedFrom: [] },
-                { id: 's13', district: '마포', name: '연남서교교구', pastor: '', dongs: ['연남동', '서교동', '동교동'], registered: 280, attendance: 420, cells: 18, note: '교역자 공석, 서대문 연희동과 경계 인접', isMerged: false, mergedFrom: [] },
-                { id: 's14', district: '은평', name: '불광녹번교구', pastor: '배준영 목사', dongs: ['불광1동', '녹번동', '대조동'], registered: 410, attendance: 620, cells: 27, note: '은평 중심 권역', isMerged: false, mergedFrom: [] },
-                { id: 's15', district: '용산', name: '청파효창교구', pastor: '임수진 전도사', dongs: ['청파동', '효창동', '원효로1동'], registered: 250, attendance: 370, cells: 16, note: '노령 성도 비율 높음, 중림·공덕 인접', isMerged: false, mergedFrom: [] },
-                { id: 's16', district: '종로•중구', name: '종로사직교구', pastor: '서동현 목사', dongs: ['사직동', '청운효자동', '교남동', '무악동'], registered: 240, attendance: 360, cells: 16, note: '종로 서부 권역, 중구 소공·중림과 인접', isMerged: false, mergedFrom: [] },
-                { id: 's17', district: '종로•중구', name: '중구명동회현교구', pastor: '', dongs: ['소공동', '회현동', '명동', '중림동'], registered: 210, attendance: 320, cells: 14, note: '교역자 공석, 사직동·청파동과 직접 인접', isMerged: false, mergedFrom: [] },
-                { id: 's18', district: '반석', name: '부천상동중동교구', pastor: '조현우 목사', dongs: ['부천 상동', '부천 중동', '부천 원미동'], registered: 520, attendance: 810, cells: 34, note: '서울 외부(반석) 핵심 거점 교구', isMerged: false, mergedFrom: [] },
-                { id: 's19', district: '반석', name: '광명철산하안교구', pastor: '권태형 목사', dongs: ['광명 철산동', '광명 하안동', '광명 광명동'], registered: 340, attendance: 520, cells: 23, note: '구로 개봉·금천 가산과 생활권 연결', isMerged: false, mergedFrom: [] }
-            ];
-
-            manualSelectedIds.clear();
-            saveToLocalStorage();
-            refreshAll();
-            if (!silent) {
-                showToast("13개 대교구 현실 교세 샘플 데이터(최대 2,320명 규모 포함 19개 교구)를 불러왔습니다.");
-            }
-        }
-
         // 일괄 입력 처리
         function openBulkModal() {
             document.getElementById('bulk-modal').classList.remove('hidden');
@@ -1473,10 +1457,185 @@
         }
 
         // LocalStorage 저장 및 불러오기
-        function saveToLocalStorage() {
-            localStorage.setItem('seoul_parish_simulator_data_v2', JSON.stringify(parishes));
-            localStorage.setItem('seoul_parish_simulator_settings_v2', JSON.stringify(settings));
+        // ---------------- 저장, 되돌리기, 기기 간 자동 연동 ----------------
+        // 구글 Apps Script 웹 앱 주소(.../exec)를 넣으면 다른 기기에서는 비밀번호만 입력하면 됩니다.
+        const SYNC_URL = '';
+        const DATA_KEY = 'seoul_parish_simulator_data_v2';
+        const SETTING_KEY = 'seoul_parish_simulator_settings_v2';
+        const HISTORY_KEY = 'parish_history_v1';
+        const SYNC_KEY = 'parish_sync_v1';
+        let applyingRemote = false, syncBusy = false, syncTimer = 0;
+
+        const readJson = (key, fallback) => {
+            try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (e) { return fallback; }
+        };
+        const syncState = () => readJson(SYNC_KEY, null);
+        const setSyncState = patch => localStorage.setItem(SYNC_KEY, JSON.stringify({ ...syncState(), ...patch }));
+
+        function keepHistory(data, setting) {
+            const list = readJson(HISTORY_KEY, []);
+            if (!data || data === '[]' || list[0]?.data === data) return;
+            list.unshift({ t: Date.now(), data, setting });
+            // 저장 공간이 부족하면 오래된 것부터 버림
+            for (let n = 40; n > 0; n = Math.floor(n / 2)) {
+                try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, n))); return; } catch (e) {}
+            }
         }
+
+        function saveToLocalStorage() {
+            const oldData = localStorage.getItem(DATA_KEY), oldSetting = localStorage.getItem(SETTING_KEY);
+            const data = JSON.stringify(parishes), setting = JSON.stringify(settings);
+            if (oldData === data && oldSetting === setting) return;
+            if (oldData !== data) keepHistory(oldData, oldSetting);
+            localStorage.setItem(DATA_KEY, data);
+            localStorage.setItem(SETTING_KEY, setting);
+            if (!applyingRemote && syncState()) {
+                setSyncState({ dirty: true });
+                showSyncStatus('저장 대기 중…');
+                clearTimeout(syncTimer);
+                syncTimer = setTimeout(syncNow, 800);
+            }
+        }
+
+        function replaceData(data, setting) {
+            parishes = data;
+            for (const k of Object.keys(settings)) {
+                if (typeof setting?.[k] === typeof settings[k]) settings[k] = setting[k];
+            }
+            manualSelectedIds.clear();
+        }
+
+        function openHistoryModal() {
+            const list = readJson(HISTORY_KEY, []);
+            document.getElementById('history-list').innerHTML = list.length ? list.map((h, i) => {
+                let items = [];
+                try { items = JSON.parse(h.data); } catch (e) {}
+                const total = items.reduce((a, p) => a + (p.attendance || 0), 0);
+                return `<button type="button" onclick="restoreHistory(${i})" class="size-row">
+                        <strong class="text-xs text-slate-800">${new Date(h.t).toLocaleString('ko-KR')} 이전 상태</strong>
+                        <span class="block text-[11px] text-slate-500">교구 ${items.length}개 · ${total.toLocaleString()}명 · ${escMap(items.slice(0, 3).map(p => p.name).join(', '))}</span>
+                    </button>`;
+            }).join('') : '<p class="text-xs text-slate-500 py-4">아직 되돌릴 기록이 없습니다.</p>';
+            document.getElementById('history-modal').style.display = 'flex';
+        }
+
+        function restoreHistory(i) {
+            const h = readJson(HISTORY_KEY, [])[i];
+            if (!h || !confirm('이 시점으로 되돌릴까요? 지금 상태도 기록에 남아 다시 돌아올 수 있습니다.')) return;
+            replaceData(JSON.parse(h.data), h.setting ? JSON.parse(h.setting) : null);
+            saveToLocalStorage();
+            loadFromLocalStorage();
+            refreshAll();
+            document.getElementById('history-modal').style.display = 'none';
+            showToast('선택한 시점으로 되돌렸습니다.');
+        }
+
+        function showSyncStatus(text, bad) {
+            const el = document.getElementById('sync-status');
+            el.textContent = text;
+            el.style.color = bad ? '#e11d48' : '#64748b';
+        }
+
+        async function callServer(state, body) {
+            const response = await fetch(state.url, { method: 'POST', body: JSON.stringify({ pw: state.pw, ...body }) });
+            const result = await response.json();
+            if (!result.ok && result.error !== 'conflict') throw new Error(result.error);
+            return result;
+        }
+
+        function applyRemote(result) {
+            const data = cleanShared(result.data);
+            applyingRemote = true;
+            replaceData(data.parishes, data.settings);
+            saveToLocalStorage();
+            applyingRemote = false;
+            loadFromLocalStorage();
+            refreshAll();
+        }
+
+        const modalOpen = () => ['edit-modal', 'bulk-modal'].some(id => {
+            const el = document.getElementById(id);
+            return el && !el.classList.contains('hidden');
+        });
+
+        async function syncNow() {
+            const state = syncState();
+            if (!state) return showSyncStatus('이 기기에만 저장 중 (기기 연동 전)', true);
+            if (syncBusy) return;
+            syncBusy = true;
+            try {
+                const sent = localStorage.getItem(DATA_KEY) + localStorage.getItem(SETTING_KEY);
+                if (state.dirty) {
+                    const result = await callServer(state, { action: 'save', baseRev: state.rev, data: { parishes, settings } });
+                    if (result.ok) {
+                        const unchanged = sent === localStorage.getItem(DATA_KEY) + localStorage.getItem(SETTING_KEY);
+                        setSyncState({ rev: result.rev, dirty: !unchanged });
+                    } else {
+                        applyRemote(result);
+                        setSyncState({ rev: result.rev, dirty: false });
+                        showToast('다른 기기에서 먼저 수정해 최신 내용을 불러왔습니다. 방금 입력한 내용은 [되돌리기]에 남아 있으니 확인해 주세요.', 'error');
+                    }
+                } else {
+                    const result = await callServer(state, { action: 'load' });
+                    const latest = syncState();
+                    if (latest && !latest.dirty && result.data && result.rev !== latest.rev && !modalOpen()) {
+                        applyRemote(result);
+                        setSyncState({ rev: result.rev });
+                        showToast('다른 기기의 수정 내용을 반영했습니다.');
+                    }
+                }
+                showSyncStatus(syncState()?.dirty ? '저장 대기 중…' : `모든 기기에 연동됨 · ${new Date().toLocaleTimeString('ko-KR')} 확인`);
+            } catch (e) {
+                showSyncStatus(e.message === 'password' ? '연동 비밀번호가 맞지 않습니다. [기기 연동]에서 다시 연결해 주세요.'
+                    : '연동 서버에 연결하지 못했습니다. 이 기기에는 저장되어 있고 자동으로 다시 시도합니다.', true);
+            } finally {
+                syncBusy = false;
+                if (syncState()?.dirty) { clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 4000); }
+            }
+        }
+
+        function openSyncModal() {
+            const state = syncState();
+            document.getElementById('sync-url').value = state?.url || SYNC_URL;
+            document.getElementById('sync-pw').value = '';
+            document.getElementById('sync-off').style.display = state ? 'inline-block' : 'none';
+            document.getElementById('sync-modal').style.display = 'flex';
+        }
+
+        async function connectSync() {
+            const url = document.getElementById('sync-url').value.trim(), pw = document.getElementById('sync-pw').value;
+            if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) return showToast('웹 앱 주소는 https://script.google.com/…/exec 형식입니다.', 'error');
+            if (!pw) return showToast('비밀번호를 입력해 주세요.', 'error');
+            try {
+                const result = await callServer({ url, pw }, { action: 'load' });
+                if (result.data) {
+                    if (parishes.length && !confirm(`저장소의 교구 ${result.data.parishes.length}개를 불러옵니다. 이 기기의 현재 내용은 [되돌리기]에 남습니다. 계속할까요?`)) return;
+                    applyRemote(result);
+                    setSyncState({ url, pw, rev: result.rev, dirty: false });
+                } else {
+                    if (!confirm(`저장소가 비어 있습니다. 이 기기의 교구 ${parishes.length}개를 처음 자료로 올릴까요?\n(실제 자료가 있는 컴퓨터에서 먼저 연결하세요.)`)) return;
+                    setSyncState({ url, pw, rev: 0, dirty: true });
+                }
+                document.getElementById('sync-modal').style.display = 'none';
+                await syncNow();
+                showToast('기기 연동을 시작했습니다.');
+            } catch (e) {
+                showToast(e.message === 'password' ? '비밀번호가 맞지 않습니다.'
+                    : e.message === 'setup' ? 'Apps Script의 PASSWORD를 8자 이상으로 바꾸고 다시 배포해 주세요.'
+                    : '연결하지 못했습니다. 주소와 배포 설정(액세스: 모든 사용자)을 확인해 주세요.', 'error');
+            }
+        }
+
+        function disconnectSync() {
+            localStorage.removeItem(SYNC_KEY);
+            document.getElementById('sync-modal').style.display = 'none';
+            syncNow();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => setTimeout(syncNow, 0));
+        window.addEventListener('focus', syncNow);
+        window.addEventListener('online', syncNow);
+        setInterval(() => { if (!document.hidden && syncState()) syncNow(); }, 10000);
 
         function loadFromLocalStorage() {
             try {
