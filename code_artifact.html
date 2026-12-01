@@ -351,6 +351,20 @@
                                 </div>
                             </label>
                         </div>
+
+                        <!-- 교구장 이름 일치 자동 통합 -->
+                        <div class="pt-2 border-t border-slate-100">
+                            <label class="flex items-center justify-between cursor-pointer">
+                                <div>
+                                    <span class="block text-xs font-semibold text-slate-700">교구장 이름이 같으면 자동 통합</span>
+                                    <span class="block text-[11px] text-slate-400">등록·수정·일괄 입력 시 바로 적용 (해제 가능)</span>
+                                </div>
+                                <div class="relative inline-flex items-center">
+                                    <input type="checkbox" id="setting-auto-pastor" onchange="toggleAutoPastor(this.checked)" class="sr-only peer" checked>
+                                    <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+                                </div>
+                            </label>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -888,7 +902,7 @@
             maxCapacity: 1500,   // 통합 후 적정 상한선
             adjacencyWeight: 60, // 인접성 가중치 (%)
             crossDistrict: true, // 인접 대교구 경계 동 허용
-            allowTriple: true    // 3개 교구 묶음 추천 허용
+            allowTriple: true, autoPastor: true    // 3개 교구 묶음 추천 허용
         };
 
         // =========================================================================
@@ -902,6 +916,7 @@
             if (parishes.length === 0) {
                 loadSampleData(true);
             } else {
+                autoMergeByPastor();
                 refreshAll();
             }
 
@@ -1119,6 +1134,7 @@
             document.getElementById('input-note').value = '';
             updateDongOptions();
 
+            autoMergeByPastor();
             refreshAll();
             showToast(`'${district} 대교구 ${name}' 소교구가 등록되었습니다.`);
         }
@@ -1176,7 +1192,7 @@
             if (!target || !target.isMerged || !target.mergedFrom) return;
 
             parishes = parishes.filter(p => p.id !== id);
-            parishes.push(...target.mergedFrom);
+            parishes.push(...target.mergedFrom.map(p => ({ ...p, autoMergeOff: true })));
             manualSelectedIds.delete(id);
             saveToLocalStorage();
             refreshAll();
@@ -1290,9 +1306,11 @@
                 cells,
                 note
             };
+            if (pastorKey(prev.pastor) !== pastorKey(pastor)) delete parishes[idx].autoMergeOff;
 
             saveToLocalStorage();
             closeEditModal();
+            autoMergeByPastor();
             refreshAll();
             showToast(`'${name}' 교구 및 교구장 정보가 수정되었습니다.`);
         }
@@ -1388,6 +1406,7 @@
 
             if (addedCount > 0) {
                 saveToLocalStorage();
+                autoMergeByPastor();
                 refreshAll();
                 closeBulkModal();
                 document.getElementById('bulk-textarea').value = '';
@@ -1431,6 +1450,7 @@
                     document.getElementById('setting-weight').value = settings.adjacencyWeight;
                     document.getElementById('setting-cross-district').checked = settings.crossDistrict;
                     document.getElementById('setting-allow-triple').checked = settings.allowTriple;
+                    document.getElementById('setting-auto-pastor').checked = settings.autoPastor;
                     updateSettingsLabels();
                 }
             } catch (e) {
@@ -1568,7 +1588,44 @@
         }
 
         // 통합 실행 공통 함수
-        function mergeParishGroup(targetIds) {
+        // ---------------- 교구장 이름 일치 자동 통합 ----------------
+        // "김성민 목사", "김 성민목사", "김성민" 은 같은 사람으로 봄. 공석·미정은 제외
+        function pastorKey(name) {
+            const key = String(name || '').replace(/\(.*?\)/g, '').replace(/\s+/g, '')
+                .replace(/(담임목사|부목사|목사|강도사|전도사|장로|권사|집사|교구장)(님)?$/, '');
+            return ['', '공석', '미정', '없음', '-'].includes(key) ? '' : key;
+        }
+
+        function autoMergeByPastor() {
+            if (!settings.autoPastor) return;
+            const groups = new Map();
+            parishes.forEach(p => {
+                const key = pastorKey(p.pastor);
+                if (key && !p.autoMergeOff) groups.set(key, [...(groups.get(key) || []), p.id]);
+            });
+            const done = [];
+            groups.forEach((ids, key) => {
+                if (ids.length > 1) {
+                    mergeParishGroup(ids, true);
+                    done.push(`${key}(${ids.length}개 교구)`);
+                }
+            });
+            if (done.length) {
+                saveToLocalStorage();
+                showToast(`교구장 이름이 같아 자동 통합했습니다: ${done.join(', ')}`);
+            }
+        }
+
+        function toggleAutoPastor(on) {
+            settings.autoPastor = on;
+            // 다시 켜면 이전에 해제했던 교구도 대상에 포함
+            if (on) parishes.forEach(p => delete p.autoMergeOff);
+            saveToLocalStorage();
+            autoMergeByPastor();
+            refreshAll();
+        }
+
+        function mergeParishGroup(targetIds, silent = false) {
             const targets = parishes.filter(p => targetIds.includes(p.id));
             if (targets.length < 2) return;
 
@@ -1592,7 +1649,7 @@
             const originalSnapshot = targets.flatMap(t => t.isMerged ? t.mergedFrom : [t]);
 
             const mergedParish = {
-                id: 'm_' + Date.now(),
+                id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
                 district: mainDistrict,
                 displayDistrict,
                 name: mergedName,
@@ -1610,6 +1667,7 @@
             parishes.unshift(mergedParish);
             
             targetIds.forEach(id => manualSelectedIds.delete(id));
+            if (silent) return mergedName;
             saveToLocalStorage();
             refreshAll();
             showToast(`'${mergedName}'으로 통합 편성이 확정되었습니다.`);
